@@ -1,0 +1,10 @@
+# AES-CBC "seal": encrypt a payload, emit raw ciphertext (PKCS#7 padded).
+#   inputs : [0]=plaintext  [1]=key (16/24/32 B)  [2]=iv (16 B)
+#   output : ciphertext   (view with --out hex / b64)
+#   stack convention for aes_cbc_enc: push data, key, iv  (iv on top)
+
+push_input 0          # plaintext
+push_input 1          # key
+push_input 2          # iv
+aes_cbc_enc
+output

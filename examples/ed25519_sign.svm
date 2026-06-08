@@ -1,0 +1,9 @@
+# Ed25519 detached signature over SHA-256(body)
+#   inputs : [0]=body  [1]=32-byte seed (private key)
+#   output : 64-byte signature
+
+push_input 0
+sha256
+push_input 1          # seed
+ed25519_sign
+output

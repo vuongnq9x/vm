@@ -1,0 +1,34 @@
+# ---- Lược đồ ký tuỳ chỉnh "v2" (ví dụ tự viết) ----
+#   string-to-sign = "v2\n" + METHOD + "\n" + urlencode(PATH) + "\n"
+#                    + TS + "\n" + hex(sha256(BODY))
+#   signature      = HMAC-SHA256(SECRET, string-to-sign)
+#
+#   inputs : [0]=method  [1]=path  [2]=timestamp  [3]=body
+#   output : MAC thô (xem bằng --out b64url hoặc --out hex)
+
+.const SECRET str:s3cr3t-key
+.const SCHEME str:v2\n
+.const NL     str:\n
+
+push_const SCHEME        # "v2\n"
+push_input 0             # + METHOD
+concat
+push_const NL
+concat                   # + "\n"
+push_input 1             # PATH
+urlenc                   # percent-encode path
+concat
+push_const NL
+concat                   # + "\n"
+push_input 2             # + TIMESTAMP
+concat
+push_const NL
+concat                   # + "\n"
+push_input 3             # BODY
+sha256
+hex                      # hex(sha256(body))  -- dạng text là 1 phần dữ liệu ký
+concat                   # => string-to-sign hoàn chỉnh
+
+push_const SECRET        # khoá HMAC
+hmac_sha256
+output                   # trả MAC thô

@@ -1,0 +1,223 @@
+/* test_vm.c - end-to-end tests: assemble -> load -> run, plus error paths. */
+#include "signvm.h"
+#include "signvm_asm.h"
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+static int fails = 0;
+static char g_err[256];
+
+static int run_src(const char *src, const sv_bytes *in, size_t nin,
+                   sv_bytes *out, size_t cap, size_t *nout) {
+    uint8_t *bc; size_t bl;
+    int rc = signvm_assemble(src, strlen(src), &bc, &bl, g_err, sizeof g_err);
+    if (rc) return rc;
+    signvm_program *p = signvm_load(bc, bl, g_err, sizeof g_err);
+    free(bc);
+    if (!p) return SV_ERR_FORMAT;
+    rc = signvm_run(p, in, nin, NULL, out, cap, nout, g_err, sizeof g_err);
+    signvm_free(p);
+    return rc;
+}
+
+static char *tohex(const sv_bytes *v) {
+    static char buf[8][512]; static int k = 0;
+    char *o = buf[k++ & 7];
+    for (size_t i = 0; i < v->len && i < 255; i++) snprintf(o + i*2, 3, "%02x", v->data[i]);
+    o[(v->len < 255 ? v->len : 255) * 2] = 0;
+    return o;
+}
+
+/* run src expecting exactly one output; compare its hex to want_hex */
+static void expect_hex(const char *name, const char *src,
+                       const sv_bytes *in, size_t nin, const char *want_hex) {
+    sv_bytes out[8]; size_t nout = 0;
+    int rc = run_src(src, in, nin, out, 8, &nout);
+    if (rc != SV_OK) { printf("FAIL %s: error %s (%s)\n", name, signvm_strerror(rc), g_err); fails++; return; }
+    if (nout != 1) { printf("FAIL %s: expected 1 output, got %zu\n", name, nout); sv_bytes_free_all(out,nout); fails++; return; }
+    const char *got = tohex(&out[0]);
+    if (strcmp(got, want_hex) != 0) { printf("FAIL %s\n  got : %s\n  want: %s\n", name, got, want_hex); fails++; }
+    else printf("ok   %s\n", name);
+    sv_bytes_free_all(out, nout);
+}
+
+/* run src expecting one ascii output; compare to want string */
+static void expect_str(const char *name, const char *src,
+                       const sv_bytes *in, size_t nin, const char *want) {
+    sv_bytes out[8]; size_t nout = 0;
+    int rc = run_src(src, in, nin, out, 8, &nout);
+    if (rc != SV_OK) { printf("FAIL %s: error %s (%s)\n", name, signvm_strerror(rc), g_err); fails++; return; }
+    if (nout != 1) { printf("FAIL %s: outputs=%zu\n", name, nout); sv_bytes_free_all(out,nout); fails++; return; }
+    int ok = (out[0].len == strlen(want) && memcmp(out[0].data, want, out[0].len) == 0);
+    if (!ok) { printf("FAIL %s\n  got : %.*s\n  want: %s\n", name, (int)out[0].len, out[0].data, want); fails++; }
+    else printf("ok   %s\n", name);
+    sv_bytes_free_all(out, nout);
+}
+
+static void expect_err(const char *name, const char *src, int want_status) {
+    sv_bytes out[8]; size_t nout = 0;
+    int rc = run_src(src, NULL, 0, out, 8, &nout);
+    sv_bytes_free_all(out, nout);
+    if (rc == want_status) printf("ok   %s (rc=%s)\n", name, signvm_strerror(rc));
+    else { printf("FAIL %s: rc=%d want=%d\n", name, rc, want_status); fails++; }
+}
+
+static sv_bytes B(const char *s) { sv_bytes b; b.data=(uint8_t*)s; b.len=strlen(s); return b; }
+
+int main(void) {
+    /* --- hashes & encodings via VM --- */
+    expect_hex("md5 via const", ".const M str:abc\npush_const M\nmd5\noutput\n",
+               NULL, 0, "900150983cd24fb0d6963f7d28e17f72");
+    expect_hex("sha512(abc)", "push_imm str:abc\nsha512\noutput\n", NULL, 0,
+               "ddaf35a193617abacc417349ae20413112e6fa4e89a97ea20a9eeee64b55d39a"
+               "2192992a274fc1a836ba3c23a3feebbd454d4423643ce80e2a9ac94fa54ca49f");
+    expect_hex("hmac_md5", "push_imm str:The quick brown fox jumps over the lazy dog\n"
+               "push_imm str:key\nhmac_md5\noutput\n", NULL, 0,
+               "80070713463e7749b90c2dc24911e275");
+
+    /* --- a realistic signing flow with host inputs --- */
+    sv_bytes flow_in[3] = { B("GET"), B("/api/v1/users"), B("secret") };
+    expect_str("hmac signing flow",
+        "push_input 0\n"
+        "push_imm str:\\n\n"
+        "concat\n"
+        "push_input 1\n"
+        "concat\n"
+        "push_input 2\n"
+        "hmac_sha256\n"
+        "base64url\n"
+        "output\n",
+        flow_in, 3, "I054XFSGqz6vVzm-CtACAB5tPtZHMD-Y-0TfSWGxrIA");
+
+    /* --- ed25519 --- */
+    expect_hex("ed25519_pub",
+        "push_imm hex:000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f\n"
+        "ed25519_pub\noutput\n", NULL, 0,
+        "03a107bff3ce10be1d70dd18e74bc09967e4d6309ba50d5f1ddc8664125531b8");
+    expect_hex("ed25519_sign(sha256(hello))",
+        "push_imm str:hello\nsha256\n"
+        "push_imm hex:000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f\n"
+        "ed25519_sign\noutput\n", NULL, 0,
+        "826c8607f6ae250b7642363eb7c7158473f47762781eaaa2b21fcc4e8b180c06"
+        "6fc8192324fe3f0b63c60e1b1a5ee51af44e64f1b05bc438395141499ce34f0c");
+
+    /* --- stack ops --- */
+    expect_str("dup",   "push_imm str:AB\ndup\nconcat\noutput\n", NULL, 0, "ABAB");
+    expect_str("swap",  "push_imm str:A\npush_imm str:B\nswap\nconcat\noutput\n", NULL, 0, "BA");
+    expect_str("drop",  "push_imm str:KEEP\npush_imm str:GONE\ndrop\noutput\n", NULL, 0, "KEEP");
+    expect_str("substr","push_imm str:hello world\nsubstr 6 5\noutput\n", NULL, 0, "world");
+    expect_str("len",   "push_imm str:hello\nlen\noutput\n", NULL, 0, "5");
+
+    /* --- codecs --- */
+    expect_str("base64dec", "push_imm str:aGVsbG8=\nbase64dec\noutput\n", NULL, 0, "hello");
+    expect_str("hexdec",    "push_imm str:6869\nhexdec\noutput\n", NULL, 0, "hi");
+    expect_str("urlenc",    "push_imm str:a b/c\nurlenc\noutput\n", NULL, 0, "a%20b%2Fc");
+    expect_str("urldec",    "push_imm str:a%20b\nurldec\noutput\n", NULL, 0, "a b");
+
+    /* --- new algorithms --- */
+    expect_hex("sha1(abc)", "push_imm str:abc\nsha1\noutput\n", NULL, 0,
+               "a9993e364706816aba3e25717850c26c9cd0d89d");
+    expect_hex("hmac_sha1", "push_imm str:The quick brown fox jumps over the lazy dog\n"
+               "push_imm str:key\nhmac_sha1\noutput\n", NULL, 0,
+               "de7c9b85b8b78aa6bc8a7a36f70a90701c9db4d9");
+    expect_hex("crc32", "push_imm str:123456789\ncrc32\noutput\n", NULL, 0, "cbf43926");
+    expect_hex("aes128_cbc",
+               "push_imm str:Hello, SignVM!!\n"
+               "push_imm hex:000102030405060708090a0b0c0d0e0f\n"
+               "push_imm hex:101112131415161718191a1b1c1d1e1f\n"
+               "aes_cbc_enc\noutput\n", NULL, 0, "cee7157dd785d872218a16b940911e82");
+    expect_str("aes round-trip",
+               "push_imm str:secret-payload\n"
+               "push_imm hex:000102030405060708090a0b0c0d0e0f\n"
+               "push_imm hex:101112131415161718191a1b1c1d1e1f\n"
+               "aes_cbc_enc\n"
+               "push_imm hex:000102030405060708090a0b0c0d0e0f\n"
+               "push_imm hex:101112131415161718191a1b1c1d1e1f\n"
+               "aes_cbc_dec\noutput\n", NULL, 0, "secret-payload");
+
+    /* --- compare + branches --- */
+    expect_hex("eq true",  "push_imm str:x\npush_imm str:x\neq\noutput\n", NULL, 0, "01");
+    expect_hex("eq false", "push_imm str:x\npush_imm str:y\neq\noutput\n", NULL, 0, "00");
+    expect_str("jmp skips",
+        "push_imm str:A\njmp end\npush_imm str:B\nconcat\nend:\noutput\n", NULL, 0, "A");
+    expect_str("jz taken on empty",
+        "push_imm str:\njz taken\npush_imm str:NO\noutput\nhalt\ntaken:\npush_imm str:YES\noutput\n",
+        NULL, 0, "YES");
+
+    /* --- multiple outputs --- */
+    {
+        sv_bytes out[8]; size_t nout = 0;
+        int rc = run_src("push_imm str:one\noutput\npush_imm str:two\noutput\n", NULL, 0, out, 8, &nout);
+        int ok = (rc == SV_OK && nout == 2 &&
+                  out[0].len==3 && !memcmp(out[0].data,"one",3) &&
+                  out[1].len==3 && !memcmp(out[1].data,"two",3));
+        printf("%s   two outputs\n", ok ? "ok  " : "FAIL");
+        if (!ok) fails++;
+        sv_bytes_free_all(out, nout);
+    }
+
+    /* --- error paths --- */
+    expect_err("stack underflow", "md5\noutput\n", SV_ERR_STACK);
+    expect_err("ed25519 bad seed len", "push_imm str:msg\npush_imm str:shortseed\ned25519_sign\noutput\n", SV_ERR_BOUNDS);
+    expect_err("substr out of range", "push_imm str:hi\nsubstr 0 99\noutput\n", SV_ERR_BOUNDS);
+    expect_err("bad base64 decode", "push_imm str:!!!!\nbase64dec\noutput\n", SV_ERR_DECODE);
+
+    /* --- hardening: protect / load_keyed round trip --- */
+    {
+        const char *src =
+            "push_input 0\npush_imm str:\\n\nconcat\npush_input 1\nconcat\n"
+            "push_input 2\nhmac_sha256\nbase64url\noutput\n";
+        const uint8_t key[16] = {1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16};
+        const uint8_t badkey[16] = {1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,17};
+        uint8_t *plain, *prot; size_t plainlen, protlen;
+        int ok = 1;
+
+        if (signvm_assemble(src, strlen(src), &plain, &plainlen, g_err, sizeof g_err) != 0) ok = 0;
+        if (ok && signvm_protect(plain, plainlen, key, 16, &prot, &protlen, g_err, sizeof g_err) != 0) ok = 0;
+
+        /* hardened bytes must differ from plain (excluding the appended tag) */
+        if (ok && (protlen != plainlen + 32 || memcmp(plain, prot, plainlen) == 0)) ok = 0;
+        printf("%s   protect changes bytes + adds tag\n", ok ? "ok  " : "FAIL"); if (!ok) fails++;
+
+        /* run hardened with the right key -> same result as plain flow */
+        sv_bytes flow[3] = { B("GET"), B("/api/v1/users"), B("secret") };
+        sv_bytes out[4]; size_t nout = 0;
+        signvm_program *p = signvm_load_keyed(prot, protlen, key, 16, g_err, sizeof g_err);
+        int r1 = p && signvm_run(p, flow, 3, NULL, out, 4, &nout, g_err, sizeof g_err) == SV_OK
+                   && nout == 1 && out[0].len == strlen("I054XFSGqz6vVzm-CtACAB5tPtZHMD-Y-0TfSWGxrIA")
+                   && memcmp(out[0].data, "I054XFSGqz6vVzm-CtACAB5tPtZHMD-Y-0TfSWGxrIA", out[0].len) == 0;
+        printf("%s   hardened run with correct key\n", r1 ? "ok  " : "FAIL"); if (!r1) fails++;
+        if (p) signvm_free(p);
+        sv_bytes_free_all(out, nout);
+
+        /* wrong key must be rejected by the integrity tag */
+        signvm_program *p2 = signvm_load_keyed(prot, protlen, badkey, 16, g_err, sizeof g_err);
+        printf("%s   wrong key rejected\n", p2 ? "FAIL" : "ok  "); if (p2) { fails++; signvm_free(p2); }
+
+        /* tampering a code byte must be rejected */
+        if (ok) {
+            uint8_t save = prot[protlen - 33]; prot[protlen - 33] ^= 0xff;
+            signvm_program *p3 = signvm_load_keyed(prot, protlen, key, 16, g_err, sizeof g_err);
+            printf("%s   tampered byte rejected\n", p3 ? "FAIL" : "ok  "); if (p3) { fails++; signvm_free(p3); }
+            prot[protlen - 33] = save;
+        }
+
+        /* loading hardened bytes without a key must fail cleanly */
+        signvm_program *p4 = signvm_load(prot, protlen, g_err, sizeof g_err);
+        printf("%s   hardened needs key (plain load fails)\n", p4 ? "FAIL" : "ok  "); if (p4) { fails++; signvm_free(p4); }
+
+        free(plain); free(prot);
+    }
+
+    /* load rejects garbage */
+    {
+        uint8_t junk[8] = { 'X','X','X','X', 1, 0, 0, 0 };
+        signvm_program *p = signvm_load(junk, sizeof junk, g_err, sizeof g_err);
+        printf("%s   load rejects bad magic\n", p ? "FAIL" : "ok  ");
+        if (p) { fails++; signvm_free(p); }
+    }
+
+    printf("\n%s (%d failure%s)\n", fails ? "FAILED" : "ALL PASS", fails, fails==1?"":"s");
+    return fails ? 1 : 0;
+}

@@ -1,0 +1,13 @@
+# HMAC-SHA256 request signing
+#   inputs : [0]=method  [1]=path  [2]=secret key
+#   output : raw HMAC-SHA256(key, method + "\n" + path)
+#   view   : run with  --out b64url   (or --out hex)
+
+push_input 0          # method
+push_imm  str:\n
+concat
+push_input 1          # path
+concat                # msg = "METHOD\nPATH"
+push_input 2          # secret key
+hmac_sha256
+output
