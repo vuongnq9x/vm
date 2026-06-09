@@ -97,6 +97,75 @@ label:                               # jump target
     output
 ```
 
+### Virtualizing a primitive: the register/word ISA
+
+Beside the value stack sits a bank of **256 32-bit registers** `R[]` and a byte
+memory `MEM[]`. These let a crypto primitive be expressed *as bytecode* — its
+arithmetic, not a recognizable native call — so once hardened, a FindCrypt-style
+scan of the `.so` finds no constants or round function. The stack still moves the
+byte buffers (inputs, `mload`, `mpush`, `output`); the registers do the math.
+
+| Mnemonic | Operands | Effect |
+|---|---|---|
+| `rset d imm32` | reg, u32 | `R[d] = imm32` |
+| `rmov d s` | reg, reg | `R[d] = R[s]` |
+| `radd / rxor / rand / ror d a b` | reg×3 | `R[d] = R[a] ∘ R[b]` (`ror` = bitwise OR) |
+| `rnot d s` | reg, reg | `R[d] = ~R[s]` |
+| `rrotr d s imm8` | reg, reg, u8 | `R[d] = rotr32(R[s], imm)` |
+| `rshr d s imm8` | reg, reg, u8 | `R[d] = R[s] >> imm` |
+| `raddi d s imm32` | reg, reg, u32 | `R[d] = R[s] + imm32` |
+| `mload lenReg` | reg | pop buffer → `MEM`; `R[lenReg] = len` |
+| `mldbe d offReg` | reg, reg | `R[d] = be32(MEM[R[offReg]])` |
+| `mstbe offReg s` | reg, reg | store `be32(R[s])` → `MEM[R[offReg]]` |
+| `mpush offReg lenReg` | reg, reg | push `MEM[R[off] .. +R[len]]` |
+| `pad64be lenReg` | reg | Merkle–Damgård pad `MEM` to 64-byte multiple |
+| `rjlt a b label` | reg, reg, label | if `R[a] < R[b]` jump to `label` |
+
+Registers are written `r0..r255` (a bare number also works); immediates take
+`0x…` or decimal. A full worked program is
+[examples/sha256.svm](examples/sha256.svm) — SHA-256 with no native opcode:
+
+```sh
+./build/signvm runasm examples/sha256.svm --str abc --out hex
+# ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad
+```
+
+`signvm disasm` emits this ISA as re-assemblable assembly (jump targets become
+labels), so `disasm | asm` reproduces the same bytes — the round-trip is part of
+the test suite.
+
+**64-bit words.** A parallel family — `rset64`, `radd64`, `rxor64`, `rand64`,
+`ror64`, `rnot64`, `rrotr64`, `rshr64`, `mldbe64`/`mstbe64`, and `pad128be` —
+operates on a second bank `R64[]` (256 × 64-bit), sharing `MEM[]` with the
+32-bit layer (memory offsets and the loop counter stay in `R[]`). This is what
+SHA-512 needs: [examples/sha512.svm](examples/sha512.svm) computes it with no
+native opcode.
+
+```sh
+./build/signvm runasm examples/sha512.svm --str abc --out hex
+# ddaf35a193617abacc417349ae20413112e6fa4e89a97ea20a9eeee64b55d39a...
+```
+
+**Little-endian + more hashes.** `mldle`/`mstle`/`pad64le` mirror the big-endian
+memory ops for little-endian primitives. SHA-1 and MD5 ship as examples too
+([examples/sha1.svm](examples/sha1.svm), [examples/md5.svm](examples/md5.svm)):
+SHA-1 reuses the 32-bit ISA (rotate-left is emitted as `rrotr(x, 32-n)`), while
+MD5 uses the little-endian ops.
+
+**Composition (HMAC).** A primitive can be built from other virtualized
+primitives with no native call.
+[examples/hmac_sha256.svm](examples/hmac_sha256.svm) is
+`HMAC-SHA256(msg=input[0], key=input[1])`: it derives `K0`, builds the ipad/opad
+key blocks with word-wise XOR in `MEM`, stages them on the value stack, and
+inlines the virtualized SHA-256 twice (a third time, behind an `rjlt` branch,
+for keys longer than the block).
+
+```sh
+./build/signvm runasm examples/hmac_sha256.svm \
+    --str "The quick brown fox jumps over the lazy dog" --str key --out hex
+# f7bc83f430538424b13298e6aa6fb143ef4d59a14946175997479dbc2d1a3cd8
+```
+
 ### Bytecode container format (all integers big-endian)
 
 ```
@@ -187,11 +256,19 @@ cmake --build build-android        # -> build-android/libsignvm.so
 
 ## Going further
 
-* **Register-based core.** A register VM (operands addressed explicitly rather
-  than via a stack) is harder to decompile and removes push/pop churn — the
-  direction production VMs like Pitaya take. It is a larger rewrite of
-  [src/vm.c](src/vm.c); the bytecode container, crypto, and hardening codec stay
-  as-is. Worth it if reverse-engineering resistance is a hard requirement.
+* **Register/word ISA (implemented).** A bank of registers + byte memory sits
+  alongside the stack so primitives can be virtualized as bytecode rather than
+  recognizable native calls — the direction production VMs like Pitaya take. The
+  assembler, disassembler and hardening codec all cover it; SHA-256 and SHA-512
+  ship as worked examples, joined by SHA-1 and MD5
+  ([examples/sha256.svm](examples/sha256.svm),
+  [examples/sha512.svm](examples/sha512.svm),
+  [examples/sha1.svm](examples/sha1.svm), [examples/md5.svm](examples/md5.svm)) —
+  spanning the 32-bit, 64-bit and little-endian layers — and HMAC-SHA256
+  ([examples/hmac_sha256.svm](examples/hmac_sha256.svm)) composes the SHA-256
+  fragment twice with no native call. See *Virtualizing a primitive* above. AES
+  and Ed25519 remain native (byte-table lookups / 255-bit field arithmetic put
+  them out of scope here).
 * **Per-handler dispatch / threaded code.** Replacing the `switch` with a
   key-shuffled function-pointer table (and optionally encrypting each handler's
   body, decrypting just-in-time) raises the cost of static analysis further.

@@ -1,0 +1,2827 @@
+# sha256.svm - SHA-256 of input[0], implemented entirely in the SignVM
+# register/word ISA (no native sha256 opcode). Generated from
+# tools/vsha256_emit.h via 'signvm disasm'; assemble with:
+#   signvm runasm examples/sha256.svm --str abc --out hex
+# A worked reference for authoring custom signing primitives in assembly.
+
+
+    push_input 0
+    mload r31
+    pad64be r31
+    rset r0 0x6a09e667
+    rset r1 0xbb67ae85
+    rset r2 0x3c6ef372
+    rset r3 0xa54ff53a
+    rset r4 0x510e527f
+    rset r5 0x9b05688c
+    rset r6 0x1f83d9ab
+    rset r7 0x5be0cd19
+    rset r30 0x00000000
+L_60:
+    rmov r32 r30
+    mldbe r64 r32
+    raddi r32 r32 0x00000004
+    mldbe r65 r32
+    raddi r32 r32 0x00000004
+    mldbe r66 r32
+    raddi r32 r32 0x00000004
+    mldbe r67 r32
+    raddi r32 r32 0x00000004
+    mldbe r68 r32
+    raddi r32 r32 0x00000004
+    mldbe r69 r32
+    raddi r32 r32 0x00000004
+    mldbe r70 r32
+    raddi r32 r32 0x00000004
+    mldbe r71 r32
+    raddi r32 r32 0x00000004
+    mldbe r72 r32
+    raddi r32 r32 0x00000004
+    mldbe r73 r32
+    raddi r32 r32 0x00000004
+    mldbe r74 r32
+    raddi r32 r32 0x00000004
+    mldbe r75 r32
+    raddi r32 r32 0x00000004
+    mldbe r76 r32
+    raddi r32 r32 0x00000004
+    mldbe r77 r32
+    raddi r32 r32 0x00000004
+    mldbe r78 r32
+    raddi r32 r32 0x00000004
+    mldbe r79 r32
+    rrotr r22 r65 7
+    rrotr r23 r65 18
+    rxor r22 r22 r23
+    rshr r23 r65 3
+    rxor r22 r22 r23
+    rrotr r23 r78 17
+    rrotr r24 r78 19
+    rxor r23 r23 r24
+    rshr r24 r78 10
+    rxor r23 r23 r24
+    radd r80 r64 r22
+    radd r80 r80 r73
+    radd r80 r80 r23
+    rrotr r22 r66 7
+    rrotr r23 r66 18
+    rxor r22 r22 r23
+    rshr r23 r66 3
+    rxor r22 r22 r23
+    rrotr r23 r79 17
+    rrotr r24 r79 19
+    rxor r23 r23 r24
+    rshr r24 r79 10
+    rxor r23 r23 r24
+    radd r81 r65 r22
+    radd r81 r81 r74
+    radd r81 r81 r23
+    rrotr r22 r67 7
+    rrotr r23 r67 18
+    rxor r22 r22 r23
+    rshr r23 r67 3
+    rxor r22 r22 r23
+    rrotr r23 r80 17
+    rrotr r24 r80 19
+    rxor r23 r23 r24
+    rshr r24 r80 10
+    rxor r23 r23 r24
+    radd r82 r66 r22
+    radd r82 r82 r75
+    radd r82 r82 r23
+    rrotr r22 r68 7
+    rrotr r23 r68 18
+    rxor r22 r22 r23
+    rshr r23 r68 3
+    rxor r22 r22 r23
+    rrotr r23 r81 17
+    rrotr r24 r81 19
+    rxor r23 r23 r24
+    rshr r24 r81 10
+    rxor r23 r23 r24
+    radd r83 r67 r22
+    radd r83 r83 r76
+    radd r83 r83 r23
+    rrotr r22 r69 7
+    rrotr r23 r69 18
+    rxor r22 r22 r23
+    rshr r23 r69 3
+    rxor r22 r22 r23
+    rrotr r23 r82 17
+    rrotr r24 r82 19
+    rxor r23 r23 r24
+    rshr r24 r82 10
+    rxor r23 r23 r24
+    radd r84 r68 r22
+    radd r84 r84 r77
+    radd r84 r84 r23
+    rrotr r22 r70 7
+    rrotr r23 r70 18
+    rxor r22 r22 r23
+    rshr r23 r70 3
+    rxor r22 r22 r23
+    rrotr r23 r83 17
+    rrotr r24 r83 19
+    rxor r23 r23 r24
+    rshr r24 r83 10
+    rxor r23 r23 r24
+    radd r85 r69 r22
+    radd r85 r85 r78
+    radd r85 r85 r23
+    rrotr r22 r71 7
+    rrotr r23 r71 18
+    rxor r22 r22 r23
+    rshr r23 r71 3
+    rxor r22 r22 r23
+    rrotr r23 r84 17
+    rrotr r24 r84 19
+    rxor r23 r23 r24
+    rshr r24 r84 10
+    rxor r23 r23 r24
+    radd r86 r70 r22
+    radd r86 r86 r79
+    radd r86 r86 r23
+    rrotr r22 r72 7
+    rrotr r23 r72 18
+    rxor r22 r22 r23
+    rshr r23 r72 3
+    rxor r22 r22 r23
+    rrotr r23 r85 17
+    rrotr r24 r85 19
+    rxor r23 r23 r24
+    rshr r24 r85 10
+    rxor r23 r23 r24
+    radd r87 r71 r22
+    radd r87 r87 r80
+    radd r87 r87 r23
+    rrotr r22 r73 7
+    rrotr r23 r73 18
+    rxor r22 r22 r23
+    rshr r23 r73 3
+    rxor r22 r22 r23
+    rrotr r23 r86 17
+    rrotr r24 r86 19
+    rxor r23 r23 r24
+    rshr r24 r86 10
+    rxor r23 r23 r24
+    radd r88 r72 r22
+    radd r88 r88 r81
+    radd r88 r88 r23
+    rrotr r22 r74 7
+    rrotr r23 r74 18
+    rxor r22 r22 r23
+    rshr r23 r74 3
+    rxor r22 r22 r23
+    rrotr r23 r87 17
+    rrotr r24 r87 19
+    rxor r23 r23 r24
+    rshr r24 r87 10
+    rxor r23 r23 r24
+    radd r89 r73 r22
+    radd r89 r89 r82
+    radd r89 r89 r23
+    rrotr r22 r75 7
+    rrotr r23 r75 18
+    rxor r22 r22 r23
+    rshr r23 r75 3
+    rxor r22 r22 r23
+    rrotr r23 r88 17
+    rrotr r24 r88 19
+    rxor r23 r23 r24
+    rshr r24 r88 10
+    rxor r23 r23 r24
+    radd r90 r74 r22
+    radd r90 r90 r83
+    radd r90 r90 r23
+    rrotr r22 r76 7
+    rrotr r23 r76 18
+    rxor r22 r22 r23
+    rshr r23 r76 3
+    rxor r22 r22 r23
+    rrotr r23 r89 17
+    rrotr r24 r89 19
+    rxor r23 r23 r24
+    rshr r24 r89 10
+    rxor r23 r23 r24
+    radd r91 r75 r22
+    radd r91 r91 r84
+    radd r91 r91 r23
+    rrotr r22 r77 7
+    rrotr r23 r77 18
+    rxor r22 r22 r23
+    rshr r23 r77 3
+    rxor r22 r22 r23
+    rrotr r23 r90 17
+    rrotr r24 r90 19
+    rxor r23 r23 r24
+    rshr r24 r90 10
+    rxor r23 r23 r24
+    radd r92 r76 r22
+    radd r92 r92 r85
+    radd r92 r92 r23
+    rrotr r22 r78 7
+    rrotr r23 r78 18
+    rxor r22 r22 r23
+    rshr r23 r78 3
+    rxor r22 r22 r23
+    rrotr r23 r91 17
+    rrotr r24 r91 19
+    rxor r23 r23 r24
+    rshr r24 r91 10
+    rxor r23 r23 r24
+    radd r93 r77 r22
+    radd r93 r93 r86
+    radd r93 r93 r23
+    rrotr r22 r79 7
+    rrotr r23 r79 18
+    rxor r22 r22 r23
+    rshr r23 r79 3
+    rxor r22 r22 r23
+    rrotr r23 r92 17
+    rrotr r24 r92 19
+    rxor r23 r23 r24
+    rshr r24 r92 10
+    rxor r23 r23 r24
+    radd r94 r78 r22
+    radd r94 r94 r87
+    radd r94 r94 r23
+    rrotr r22 r80 7
+    rrotr r23 r80 18
+    rxor r22 r22 r23
+    rshr r23 r80 3
+    rxor r22 r22 r23
+    rrotr r23 r93 17
+    rrotr r24 r93 19
+    rxor r23 r23 r24
+    rshr r24 r93 10
+    rxor r23 r23 r24
+    radd r95 r79 r22
+    radd r95 r95 r88
+    radd r95 r95 r23
+    rrotr r22 r81 7
+    rrotr r23 r81 18
+    rxor r22 r22 r23
+    rshr r23 r81 3
+    rxor r22 r22 r23
+    rrotr r23 r94 17
+    rrotr r24 r94 19
+    rxor r23 r23 r24
+    rshr r24 r94 10
+    rxor r23 r23 r24
+    radd r96 r80 r22
+    radd r96 r96 r89
+    radd r96 r96 r23
+    rrotr r22 r82 7
+    rrotr r23 r82 18
+    rxor r22 r22 r23
+    rshr r23 r82 3
+    rxor r22 r22 r23
+    rrotr r23 r95 17
+    rrotr r24 r95 19
+    rxor r23 r23 r24
+    rshr r24 r95 10
+    rxor r23 r23 r24
+    radd r97 r81 r22
+    radd r97 r97 r90
+    radd r97 r97 r23
+    rrotr r22 r83 7
+    rrotr r23 r83 18
+    rxor r22 r22 r23
+    rshr r23 r83 3
+    rxor r22 r22 r23
+    rrotr r23 r96 17
+    rrotr r24 r96 19
+    rxor r23 r23 r24
+    rshr r24 r96 10
+    rxor r23 r23 r24
+    radd r98 r82 r22
+    radd r98 r98 r91
+    radd r98 r98 r23
+    rrotr r22 r84 7
+    rrotr r23 r84 18
+    rxor r22 r22 r23
+    rshr r23 r84 3
+    rxor r22 r22 r23
+    rrotr r23 r97 17
+    rrotr r24 r97 19
+    rxor r23 r23 r24
+    rshr r24 r97 10
+    rxor r23 r23 r24
+    radd r99 r83 r22
+    radd r99 r99 r92
+    radd r99 r99 r23
+    rrotr r22 r85 7
+    rrotr r23 r85 18
+    rxor r22 r22 r23
+    rshr r23 r85 3
+    rxor r22 r22 r23
+    rrotr r23 r98 17
+    rrotr r24 r98 19
+    rxor r23 r23 r24
+    rshr r24 r98 10
+    rxor r23 r23 r24
+    radd r100 r84 r22
+    radd r100 r100 r93
+    radd r100 r100 r23
+    rrotr r22 r86 7
+    rrotr r23 r86 18
+    rxor r22 r22 r23
+    rshr r23 r86 3
+    rxor r22 r22 r23
+    rrotr r23 r99 17
+    rrotr r24 r99 19
+    rxor r23 r23 r24
+    rshr r24 r99 10
+    rxor r23 r23 r24
+    radd r101 r85 r22
+    radd r101 r101 r94
+    radd r101 r101 r23
+    rrotr r22 r87 7
+    rrotr r23 r87 18
+    rxor r22 r22 r23
+    rshr r23 r87 3
+    rxor r22 r22 r23
+    rrotr r23 r100 17
+    rrotr r24 r100 19
+    rxor r23 r23 r24
+    rshr r24 r100 10
+    rxor r23 r23 r24
+    radd r102 r86 r22
+    radd r102 r102 r95
+    radd r102 r102 r23
+    rrotr r22 r88 7
+    rrotr r23 r88 18
+    rxor r22 r22 r23
+    rshr r23 r88 3
+    rxor r22 r22 r23
+    rrotr r23 r101 17
+    rrotr r24 r101 19
+    rxor r23 r23 r24
+    rshr r24 r101 10
+    rxor r23 r23 r24
+    radd r103 r87 r22
+    radd r103 r103 r96
+    radd r103 r103 r23
+    rrotr r22 r89 7
+    rrotr r23 r89 18
+    rxor r22 r22 r23
+    rshr r23 r89 3
+    rxor r22 r22 r23
+    rrotr r23 r102 17
+    rrotr r24 r102 19
+    rxor r23 r23 r24
+    rshr r24 r102 10
+    rxor r23 r23 r24
+    radd r104 r88 r22
+    radd r104 r104 r97
+    radd r104 r104 r23
+    rrotr r22 r90 7
+    rrotr r23 r90 18
+    rxor r22 r22 r23
+    rshr r23 r90 3
+    rxor r22 r22 r23
+    rrotr r23 r103 17
+    rrotr r24 r103 19
+    rxor r23 r23 r24
+    rshr r24 r103 10
+    rxor r23 r23 r24
+    radd r105 r89 r22
+    radd r105 r105 r98
+    radd r105 r105 r23
+    rrotr r22 r91 7
+    rrotr r23 r91 18
+    rxor r22 r22 r23
+    rshr r23 r91 3
+    rxor r22 r22 r23
+    rrotr r23 r104 17
+    rrotr r24 r104 19
+    rxor r23 r23 r24
+    rshr r24 r104 10
+    rxor r23 r23 r24
+    radd r106 r90 r22
+    radd r106 r106 r99
+    radd r106 r106 r23
+    rrotr r22 r92 7
+    rrotr r23 r92 18
+    rxor r22 r22 r23
+    rshr r23 r92 3
+    rxor r22 r22 r23
+    rrotr r23 r105 17
+    rrotr r24 r105 19
+    rxor r23 r23 r24
+    rshr r24 r105 10
+    rxor r23 r23 r24
+    radd r107 r91 r22
+    radd r107 r107 r100
+    radd r107 r107 r23
+    rrotr r22 r93 7
+    rrotr r23 r93 18
+    rxor r22 r22 r23
+    rshr r23 r93 3
+    rxor r22 r22 r23
+    rrotr r23 r106 17
+    rrotr r24 r106 19
+    rxor r23 r23 r24
+    rshr r24 r106 10
+    rxor r23 r23 r24
+    radd r108 r92 r22
+    radd r108 r108 r101
+    radd r108 r108 r23
+    rrotr r22 r94 7
+    rrotr r23 r94 18
+    rxor r22 r22 r23
+    rshr r23 r94 3
+    rxor r22 r22 r23
+    rrotr r23 r107 17
+    rrotr r24 r107 19
+    rxor r23 r23 r24
+    rshr r24 r107 10
+    rxor r23 r23 r24
+    radd r109 r93 r22
+    radd r109 r109 r102
+    radd r109 r109 r23
+    rrotr r22 r95 7
+    rrotr r23 r95 18
+    rxor r22 r22 r23
+    rshr r23 r95 3
+    rxor r22 r22 r23
+    rrotr r23 r108 17
+    rrotr r24 r108 19
+    rxor r23 r23 r24
+    rshr r24 r108 10
+    rxor r23 r23 r24
+    radd r110 r94 r22
+    radd r110 r110 r103
+    radd r110 r110 r23
+    rrotr r22 r96 7
+    rrotr r23 r96 18
+    rxor r22 r22 r23
+    rshr r23 r96 3
+    rxor r22 r22 r23
+    rrotr r23 r109 17
+    rrotr r24 r109 19
+    rxor r23 r23 r24
+    rshr r24 r109 10
+    rxor r23 r23 r24
+    radd r111 r95 r22
+    radd r111 r111 r104
+    radd r111 r111 r23
+    rrotr r22 r97 7
+    rrotr r23 r97 18
+    rxor r22 r22 r23
+    rshr r23 r97 3
+    rxor r22 r22 r23
+    rrotr r23 r110 17
+    rrotr r24 r110 19
+    rxor r23 r23 r24
+    rshr r24 r110 10
+    rxor r23 r23 r24
+    radd r112 r96 r22
+    radd r112 r112 r105
+    radd r112 r112 r23
+    rrotr r22 r98 7
+    rrotr r23 r98 18
+    rxor r22 r22 r23
+    rshr r23 r98 3
+    rxor r22 r22 r23
+    rrotr r23 r111 17
+    rrotr r24 r111 19
+    rxor r23 r23 r24
+    rshr r24 r111 10
+    rxor r23 r23 r24
+    radd r113 r97 r22
+    radd r113 r113 r106
+    radd r113 r113 r23
+    rrotr r22 r99 7
+    rrotr r23 r99 18
+    rxor r22 r22 r23
+    rshr r23 r99 3
+    rxor r22 r22 r23
+    rrotr r23 r112 17
+    rrotr r24 r112 19
+    rxor r23 r23 r24
+    rshr r24 r112 10
+    rxor r23 r23 r24
+    radd r114 r98 r22
+    radd r114 r114 r107
+    radd r114 r114 r23
+    rrotr r22 r100 7
+    rrotr r23 r100 18
+    rxor r22 r22 r23
+    rshr r23 r100 3
+    rxor r22 r22 r23
+    rrotr r23 r113 17
+    rrotr r24 r113 19
+    rxor r23 r23 r24
+    rshr r24 r113 10
+    rxor r23 r23 r24
+    radd r115 r99 r22
+    radd r115 r115 r108
+    radd r115 r115 r23
+    rrotr r22 r101 7
+    rrotr r23 r101 18
+    rxor r22 r22 r23
+    rshr r23 r101 3
+    rxor r22 r22 r23
+    rrotr r23 r114 17
+    rrotr r24 r114 19
+    rxor r23 r23 r24
+    rshr r24 r114 10
+    rxor r23 r23 r24
+    radd r116 r100 r22
+    radd r116 r116 r109
+    radd r116 r116 r23
+    rrotr r22 r102 7
+    rrotr r23 r102 18
+    rxor r22 r22 r23
+    rshr r23 r102 3
+    rxor r22 r22 r23
+    rrotr r23 r115 17
+    rrotr r24 r115 19
+    rxor r23 r23 r24
+    rshr r24 r115 10
+    rxor r23 r23 r24
+    radd r117 r101 r22
+    radd r117 r117 r110
+    radd r117 r117 r23
+    rrotr r22 r103 7
+    rrotr r23 r103 18
+    rxor r22 r22 r23
+    rshr r23 r103 3
+    rxor r22 r22 r23
+    rrotr r23 r116 17
+    rrotr r24 r116 19
+    rxor r23 r23 r24
+    rshr r24 r116 10
+    rxor r23 r23 r24
+    radd r118 r102 r22
+    radd r118 r118 r111
+    radd r118 r118 r23
+    rrotr r22 r104 7
+    rrotr r23 r104 18
+    rxor r22 r22 r23
+    rshr r23 r104 3
+    rxor r22 r22 r23
+    rrotr r23 r117 17
+    rrotr r24 r117 19
+    rxor r23 r23 r24
+    rshr r24 r117 10
+    rxor r23 r23 r24
+    radd r119 r103 r22
+    radd r119 r119 r112
+    radd r119 r119 r23
+    rrotr r22 r105 7
+    rrotr r23 r105 18
+    rxor r22 r22 r23
+    rshr r23 r105 3
+    rxor r22 r22 r23
+    rrotr r23 r118 17
+    rrotr r24 r118 19
+    rxor r23 r23 r24
+    rshr r24 r118 10
+    rxor r23 r23 r24
+    radd r120 r104 r22
+    radd r120 r120 r113
+    radd r120 r120 r23
+    rrotr r22 r106 7
+    rrotr r23 r106 18
+    rxor r22 r22 r23
+    rshr r23 r106 3
+    rxor r22 r22 r23
+    rrotr r23 r119 17
+    rrotr r24 r119 19
+    rxor r23 r23 r24
+    rshr r24 r119 10
+    rxor r23 r23 r24
+    radd r121 r105 r22
+    radd r121 r121 r114
+    radd r121 r121 r23
+    rrotr r22 r107 7
+    rrotr r23 r107 18
+    rxor r22 r22 r23
+    rshr r23 r107 3
+    rxor r22 r22 r23
+    rrotr r23 r120 17
+    rrotr r24 r120 19
+    rxor r23 r23 r24
+    rshr r24 r120 10
+    rxor r23 r23 r24
+    radd r122 r106 r22
+    radd r122 r122 r115
+    radd r122 r122 r23
+    rrotr r22 r108 7
+    rrotr r23 r108 18
+    rxor r22 r22 r23
+    rshr r23 r108 3
+    rxor r22 r22 r23
+    rrotr r23 r121 17
+    rrotr r24 r121 19
+    rxor r23 r23 r24
+    rshr r24 r121 10
+    rxor r23 r23 r24
+    radd r123 r107 r22
+    radd r123 r123 r116
+    radd r123 r123 r23
+    rrotr r22 r109 7
+    rrotr r23 r109 18
+    rxor r22 r22 r23
+    rshr r23 r109 3
+    rxor r22 r22 r23
+    rrotr r23 r122 17
+    rrotr r24 r122 19
+    rxor r23 r23 r24
+    rshr r24 r122 10
+    rxor r23 r23 r24
+    radd r124 r108 r22
+    radd r124 r124 r117
+    radd r124 r124 r23
+    rrotr r22 r110 7
+    rrotr r23 r110 18
+    rxor r22 r22 r23
+    rshr r23 r110 3
+    rxor r22 r22 r23
+    rrotr r23 r123 17
+    rrotr r24 r123 19
+    rxor r23 r23 r24
+    rshr r24 r123 10
+    rxor r23 r23 r24
+    radd r125 r109 r22
+    radd r125 r125 r118
+    radd r125 r125 r23
+    rrotr r22 r111 7
+    rrotr r23 r111 18
+    rxor r22 r22 r23
+    rshr r23 r111 3
+    rxor r22 r22 r23
+    rrotr r23 r124 17
+    rrotr r24 r124 19
+    rxor r23 r23 r24
+    rshr r24 r124 10
+    rxor r23 r23 r24
+    radd r126 r110 r22
+    radd r126 r126 r119
+    radd r126 r126 r23
+    rrotr r22 r112 7
+    rrotr r23 r112 18
+    rxor r22 r22 r23
+    rshr r23 r112 3
+    rxor r22 r22 r23
+    rrotr r23 r125 17
+    rrotr r24 r125 19
+    rxor r23 r23 r24
+    rshr r24 r125 10
+    rxor r23 r23 r24
+    radd r127 r111 r22
+    radd r127 r127 r120
+    radd r127 r127 r23
+    rmov r8 r0
+    rmov r9 r1
+    rmov r10 r2
+    rmov r11 r3
+    rmov r12 r4
+    rmov r13 r5
+    rmov r14 r6
+    rmov r15 r7
+    rrotr r19 r12 6
+    rrotr r22 r12 11
+    rxor r19 r19 r22
+    rrotr r22 r12 25
+    rxor r19 r19 r22
+    rand r20 r12 r13
+    rnot r22 r12
+    rand r22 r22 r14
+    rxor r20 r20 r22
+    radd r16 r15 r19
+    radd r16 r16 r20
+    rset r22 0x428a2f98
+    radd r16 r16 r22
+    radd r16 r16 r64
+    rrotr r18 r8 2
+    rrotr r22 r8 13
+    rxor r18 r18 r22
+    rrotr r22 r8 22
+    rxor r18 r18 r22
+    rand r21 r8 r9
+    rand r22 r8 r10
+    rxor r21 r21 r22
+    rand r22 r9 r10
+    rxor r21 r21 r22
+    radd r17 r18 r21
+    rmov r15 r14
+    rmov r14 r13
+    rmov r13 r12
+    radd r12 r11 r16
+    rmov r11 r10
+    rmov r10 r9
+    rmov r9 r8
+    radd r8 r16 r17
+    rrotr r19 r12 6
+    rrotr r22 r12 11
+    rxor r19 r19 r22
+    rrotr r22 r12 25
+    rxor r19 r19 r22
+    rand r20 r12 r13
+    rnot r22 r12
+    rand r22 r22 r14
+    rxor r20 r20 r22
+    radd r16 r15 r19
+    radd r16 r16 r20
+    rset r22 0x71374491
+    radd r16 r16 r22
+    radd r16 r16 r65
+    rrotr r18 r8 2
+    rrotr r22 r8 13
+    rxor r18 r18 r22
+    rrotr r22 r8 22
+    rxor r18 r18 r22
+    rand r21 r8 r9
+    rand r22 r8 r10
+    rxor r21 r21 r22
+    rand r22 r9 r10
+    rxor r21 r21 r22
+    radd r17 r18 r21
+    rmov r15 r14
+    rmov r14 r13
+    rmov r13 r12
+    radd r12 r11 r16
+    rmov r11 r10
+    rmov r10 r9
+    rmov r9 r8
+    radd r8 r16 r17
+    rrotr r19 r12 6
+    rrotr r22 r12 11
+    rxor r19 r19 r22
+    rrotr r22 r12 25
+    rxor r19 r19 r22
+    rand r20 r12 r13
+    rnot r22 r12
+    rand r22 r22 r14
+    rxor r20 r20 r22
+    radd r16 r15 r19
+    radd r16 r16 r20
+    rset r22 0xb5c0fbcf
+    radd r16 r16 r22
+    radd r16 r16 r66
+    rrotr r18 r8 2
+    rrotr r22 r8 13
+    rxor r18 r18 r22
+    rrotr r22 r8 22
+    rxor r18 r18 r22
+    rand r21 r8 r9
+    rand r22 r8 r10
+    rxor r21 r21 r22
+    rand r22 r9 r10
+    rxor r21 r21 r22
+    radd r17 r18 r21
+    rmov r15 r14
+    rmov r14 r13
+    rmov r13 r12
+    radd r12 r11 r16
+    rmov r11 r10
+    rmov r10 r9
+    rmov r9 r8
+    radd r8 r16 r17
+    rrotr r19 r12 6
+    rrotr r22 r12 11
+    rxor r19 r19 r22
+    rrotr r22 r12 25
+    rxor r19 r19 r22
+    rand r20 r12 r13
+    rnot r22 r12
+    rand r22 r22 r14
+    rxor r20 r20 r22
+    radd r16 r15 r19
+    radd r16 r16 r20
+    rset r22 0xe9b5dba5
+    radd r16 r16 r22
+    radd r16 r16 r67
+    rrotr r18 r8 2
+    rrotr r22 r8 13
+    rxor r18 r18 r22
+    rrotr r22 r8 22
+    rxor r18 r18 r22
+    rand r21 r8 r9
+    rand r22 r8 r10
+    rxor r21 r21 r22
+    rand r22 r9 r10
+    rxor r21 r21 r22
+    radd r17 r18 r21
+    rmov r15 r14
+    rmov r14 r13
+    rmov r13 r12
+    radd r12 r11 r16
+    rmov r11 r10
+    rmov r10 r9
+    rmov r9 r8
+    radd r8 r16 r17
+    rrotr r19 r12 6
+    rrotr r22 r12 11
+    rxor r19 r19 r22
+    rrotr r22 r12 25
+    rxor r19 r19 r22
+    rand r20 r12 r13
+    rnot r22 r12
+    rand r22 r22 r14
+    rxor r20 r20 r22
+    radd r16 r15 r19
+    radd r16 r16 r20
+    rset r22 0x3956c25b
+    radd r16 r16 r22
+    radd r16 r16 r68
+    rrotr r18 r8 2
+    rrotr r22 r8 13
+    rxor r18 r18 r22
+    rrotr r22 r8 22
+    rxor r18 r18 r22
+    rand r21 r8 r9
+    rand r22 r8 r10
+    rxor r21 r21 r22
+    rand r22 r9 r10
+    rxor r21 r21 r22
+    radd r17 r18 r21
+    rmov r15 r14
+    rmov r14 r13
+    rmov r13 r12
+    radd r12 r11 r16
+    rmov r11 r10
+    rmov r10 r9
+    rmov r9 r8
+    radd r8 r16 r17
+    rrotr r19 r12 6
+    rrotr r22 r12 11
+    rxor r19 r19 r22
+    rrotr r22 r12 25
+    rxor r19 r19 r22
+    rand r20 r12 r13
+    rnot r22 r12
+    rand r22 r22 r14
+    rxor r20 r20 r22
+    radd r16 r15 r19
+    radd r16 r16 r20
+    rset r22 0x59f111f1
+    radd r16 r16 r22
+    radd r16 r16 r69
+    rrotr r18 r8 2
+    rrotr r22 r8 13
+    rxor r18 r18 r22
+    rrotr r22 r8 22
+    rxor r18 r18 r22
+    rand r21 r8 r9
+    rand r22 r8 r10
+    rxor r21 r21 r22
+    rand r22 r9 r10
+    rxor r21 r21 r22
+    radd r17 r18 r21
+    rmov r15 r14
+    rmov r14 r13
+    rmov r13 r12
+    radd r12 r11 r16
+    rmov r11 r10
+    rmov r10 r9
+    rmov r9 r8
+    radd r8 r16 r17
+    rrotr r19 r12 6
+    rrotr r22 r12 11
+    rxor r19 r19 r22
+    rrotr r22 r12 25
+    rxor r19 r19 r22
+    rand r20 r12 r13
+    rnot r22 r12
+    rand r22 r22 r14
+    rxor r20 r20 r22
+    radd r16 r15 r19
+    radd r16 r16 r20
+    rset r22 0x923f82a4
+    radd r16 r16 r22
+    radd r16 r16 r70
+    rrotr r18 r8 2
+    rrotr r22 r8 13
+    rxor r18 r18 r22
+    rrotr r22 r8 22
+    rxor r18 r18 r22
+    rand r21 r8 r9
+    rand r22 r8 r10
+    rxor r21 r21 r22
+    rand r22 r9 r10
+    rxor r21 r21 r22
+    radd r17 r18 r21
+    rmov r15 r14
+    rmov r14 r13
+    rmov r13 r12
+    radd r12 r11 r16
+    rmov r11 r10
+    rmov r10 r9
+    rmov r9 r8
+    radd r8 r16 r17
+    rrotr r19 r12 6
+    rrotr r22 r12 11
+    rxor r19 r19 r22
+    rrotr r22 r12 25
+    rxor r19 r19 r22
+    rand r20 r12 r13
+    rnot r22 r12
+    rand r22 r22 r14
+    rxor r20 r20 r22
+    radd r16 r15 r19
+    radd r16 r16 r20
+    rset r22 0xab1c5ed5
+    radd r16 r16 r22
+    radd r16 r16 r71
+    rrotr r18 r8 2
+    rrotr r22 r8 13
+    rxor r18 r18 r22
+    rrotr r22 r8 22
+    rxor r18 r18 r22
+    rand r21 r8 r9
+    rand r22 r8 r10
+    rxor r21 r21 r22
+    rand r22 r9 r10
+    rxor r21 r21 r22
+    radd r17 r18 r21
+    rmov r15 r14
+    rmov r14 r13
+    rmov r13 r12
+    radd r12 r11 r16
+    rmov r11 r10
+    rmov r10 r9
+    rmov r9 r8
+    radd r8 r16 r17
+    rrotr r19 r12 6
+    rrotr r22 r12 11
+    rxor r19 r19 r22
+    rrotr r22 r12 25
+    rxor r19 r19 r22
+    rand r20 r12 r13
+    rnot r22 r12
+    rand r22 r22 r14
+    rxor r20 r20 r22
+    radd r16 r15 r19
+    radd r16 r16 r20
+    rset r22 0xd807aa98
+    radd r16 r16 r22
+    radd r16 r16 r72
+    rrotr r18 r8 2
+    rrotr r22 r8 13
+    rxor r18 r18 r22
+    rrotr r22 r8 22
+    rxor r18 r18 r22
+    rand r21 r8 r9
+    rand r22 r8 r10
+    rxor r21 r21 r22
+    rand r22 r9 r10
+    rxor r21 r21 r22
+    radd r17 r18 r21
+    rmov r15 r14
+    rmov r14 r13
+    rmov r13 r12
+    radd r12 r11 r16
+    rmov r11 r10
+    rmov r10 r9
+    rmov r9 r8
+    radd r8 r16 r17
+    rrotr r19 r12 6
+    rrotr r22 r12 11
+    rxor r19 r19 r22
+    rrotr r22 r12 25
+    rxor r19 r19 r22
+    rand r20 r12 r13
+    rnot r22 r12
+    rand r22 r22 r14
+    rxor r20 r20 r22
+    radd r16 r15 r19
+    radd r16 r16 r20
+    rset r22 0x12835b01
+    radd r16 r16 r22
+    radd r16 r16 r73
+    rrotr r18 r8 2
+    rrotr r22 r8 13
+    rxor r18 r18 r22
+    rrotr r22 r8 22
+    rxor r18 r18 r22
+    rand r21 r8 r9
+    rand r22 r8 r10
+    rxor r21 r21 r22
+    rand r22 r9 r10
+    rxor r21 r21 r22
+    radd r17 r18 r21
+    rmov r15 r14
+    rmov r14 r13
+    rmov r13 r12
+    radd r12 r11 r16
+    rmov r11 r10
+    rmov r10 r9
+    rmov r9 r8
+    radd r8 r16 r17
+    rrotr r19 r12 6
+    rrotr r22 r12 11
+    rxor r19 r19 r22
+    rrotr r22 r12 25
+    rxor r19 r19 r22
+    rand r20 r12 r13
+    rnot r22 r12
+    rand r22 r22 r14
+    rxor r20 r20 r22
+    radd r16 r15 r19
+    radd r16 r16 r20
+    rset r22 0x243185be
+    radd r16 r16 r22
+    radd r16 r16 r74
+    rrotr r18 r8 2
+    rrotr r22 r8 13
+    rxor r18 r18 r22
+    rrotr r22 r8 22
+    rxor r18 r18 r22
+    rand r21 r8 r9
+    rand r22 r8 r10
+    rxor r21 r21 r22
+    rand r22 r9 r10
+    rxor r21 r21 r22
+    radd r17 r18 r21
+    rmov r15 r14
+    rmov r14 r13
+    rmov r13 r12
+    radd r12 r11 r16
+    rmov r11 r10
+    rmov r10 r9
+    rmov r9 r8
+    radd r8 r16 r17
+    rrotr r19 r12 6
+    rrotr r22 r12 11
+    rxor r19 r19 r22
+    rrotr r22 r12 25
+    rxor r19 r19 r22
+    rand r20 r12 r13
+    rnot r22 r12
+    rand r22 r22 r14
+    rxor r20 r20 r22
+    radd r16 r15 r19
+    radd r16 r16 r20
+    rset r22 0x550c7dc3
+    radd r16 r16 r22
+    radd r16 r16 r75
+    rrotr r18 r8 2
+    rrotr r22 r8 13
+    rxor r18 r18 r22
+    rrotr r22 r8 22
+    rxor r18 r18 r22
+    rand r21 r8 r9
+    rand r22 r8 r10
+    rxor r21 r21 r22
+    rand r22 r9 r10
+    rxor r21 r21 r22
+    radd r17 r18 r21
+    rmov r15 r14
+    rmov r14 r13
+    rmov r13 r12
+    radd r12 r11 r16
+    rmov r11 r10
+    rmov r10 r9
+    rmov r9 r8
+    radd r8 r16 r17
+    rrotr r19 r12 6
+    rrotr r22 r12 11
+    rxor r19 r19 r22
+    rrotr r22 r12 25
+    rxor r19 r19 r22
+    rand r20 r12 r13
+    rnot r22 r12
+    rand r22 r22 r14
+    rxor r20 r20 r22
+    radd r16 r15 r19
+    radd r16 r16 r20
+    rset r22 0x72be5d74
+    radd r16 r16 r22
+    radd r16 r16 r76
+    rrotr r18 r8 2
+    rrotr r22 r8 13
+    rxor r18 r18 r22
+    rrotr r22 r8 22
+    rxor r18 r18 r22
+    rand r21 r8 r9
+    rand r22 r8 r10
+    rxor r21 r21 r22
+    rand r22 r9 r10
+    rxor r21 r21 r22
+    radd r17 r18 r21
+    rmov r15 r14
+    rmov r14 r13
+    rmov r13 r12
+    radd r12 r11 r16
+    rmov r11 r10
+    rmov r10 r9
+    rmov r9 r8
+    radd r8 r16 r17
+    rrotr r19 r12 6
+    rrotr r22 r12 11
+    rxor r19 r19 r22
+    rrotr r22 r12 25
+    rxor r19 r19 r22
+    rand r20 r12 r13
+    rnot r22 r12
+    rand r22 r22 r14
+    rxor r20 r20 r22
+    radd r16 r15 r19
+    radd r16 r16 r20
+    rset r22 0x80deb1fe
+    radd r16 r16 r22
+    radd r16 r16 r77
+    rrotr r18 r8 2
+    rrotr r22 r8 13
+    rxor r18 r18 r22
+    rrotr r22 r8 22
+    rxor r18 r18 r22
+    rand r21 r8 r9
+    rand r22 r8 r10
+    rxor r21 r21 r22
+    rand r22 r9 r10
+    rxor r21 r21 r22
+    radd r17 r18 r21
+    rmov r15 r14
+    rmov r14 r13
+    rmov r13 r12
+    radd r12 r11 r16
+    rmov r11 r10
+    rmov r10 r9
+    rmov r9 r8
+    radd r8 r16 r17
+    rrotr r19 r12 6
+    rrotr r22 r12 11
+    rxor r19 r19 r22
+    rrotr r22 r12 25
+    rxor r19 r19 r22
+    rand r20 r12 r13
+    rnot r22 r12
+    rand r22 r22 r14
+    rxor r20 r20 r22
+    radd r16 r15 r19
+    radd r16 r16 r20
+    rset r22 0x9bdc06a7
+    radd r16 r16 r22
+    radd r16 r16 r78
+    rrotr r18 r8 2
+    rrotr r22 r8 13
+    rxor r18 r18 r22
+    rrotr r22 r8 22
+    rxor r18 r18 r22
+    rand r21 r8 r9
+    rand r22 r8 r10
+    rxor r21 r21 r22
+    rand r22 r9 r10
+    rxor r21 r21 r22
+    radd r17 r18 r21
+    rmov r15 r14
+    rmov r14 r13
+    rmov r13 r12
+    radd r12 r11 r16
+    rmov r11 r10
+    rmov r10 r9
+    rmov r9 r8
+    radd r8 r16 r17
+    rrotr r19 r12 6
+    rrotr r22 r12 11
+    rxor r19 r19 r22
+    rrotr r22 r12 25
+    rxor r19 r19 r22
+    rand r20 r12 r13
+    rnot r22 r12
+    rand r22 r22 r14
+    rxor r20 r20 r22
+    radd r16 r15 r19
+    radd r16 r16 r20
+    rset r22 0xc19bf174
+    radd r16 r16 r22
+    radd r16 r16 r79
+    rrotr r18 r8 2
+    rrotr r22 r8 13
+    rxor r18 r18 r22
+    rrotr r22 r8 22
+    rxor r18 r18 r22
+    rand r21 r8 r9
+    rand r22 r8 r10
+    rxor r21 r21 r22
+    rand r22 r9 r10
+    rxor r21 r21 r22
+    radd r17 r18 r21
+    rmov r15 r14
+    rmov r14 r13
+    rmov r13 r12
+    radd r12 r11 r16
+    rmov r11 r10
+    rmov r10 r9
+    rmov r9 r8
+    radd r8 r16 r17
+    rrotr r19 r12 6
+    rrotr r22 r12 11
+    rxor r19 r19 r22
+    rrotr r22 r12 25
+    rxor r19 r19 r22
+    rand r20 r12 r13
+    rnot r22 r12
+    rand r22 r22 r14
+    rxor r20 r20 r22
+    radd r16 r15 r19
+    radd r16 r16 r20
+    rset r22 0xe49b69c1
+    radd r16 r16 r22
+    radd r16 r16 r80
+    rrotr r18 r8 2
+    rrotr r22 r8 13
+    rxor r18 r18 r22
+    rrotr r22 r8 22
+    rxor r18 r18 r22
+    rand r21 r8 r9
+    rand r22 r8 r10
+    rxor r21 r21 r22
+    rand r22 r9 r10
+    rxor r21 r21 r22
+    radd r17 r18 r21
+    rmov r15 r14
+    rmov r14 r13
+    rmov r13 r12
+    radd r12 r11 r16
+    rmov r11 r10
+    rmov r10 r9
+    rmov r9 r8
+    radd r8 r16 r17
+    rrotr r19 r12 6
+    rrotr r22 r12 11
+    rxor r19 r19 r22
+    rrotr r22 r12 25
+    rxor r19 r19 r22
+    rand r20 r12 r13
+    rnot r22 r12
+    rand r22 r22 r14
+    rxor r20 r20 r22
+    radd r16 r15 r19
+    radd r16 r16 r20
+    rset r22 0xefbe4786
+    radd r16 r16 r22
+    radd r16 r16 r81
+    rrotr r18 r8 2
+    rrotr r22 r8 13
+    rxor r18 r18 r22
+    rrotr r22 r8 22
+    rxor r18 r18 r22
+    rand r21 r8 r9
+    rand r22 r8 r10
+    rxor r21 r21 r22
+    rand r22 r9 r10
+    rxor r21 r21 r22
+    radd r17 r18 r21
+    rmov r15 r14
+    rmov r14 r13
+    rmov r13 r12
+    radd r12 r11 r16
+    rmov r11 r10
+    rmov r10 r9
+    rmov r9 r8
+    radd r8 r16 r17
+    rrotr r19 r12 6
+    rrotr r22 r12 11
+    rxor r19 r19 r22
+    rrotr r22 r12 25
+    rxor r19 r19 r22
+    rand r20 r12 r13
+    rnot r22 r12
+    rand r22 r22 r14
+    rxor r20 r20 r22
+    radd r16 r15 r19
+    radd r16 r16 r20
+    rset r22 0x0fc19dc6
+    radd r16 r16 r22
+    radd r16 r16 r82
+    rrotr r18 r8 2
+    rrotr r22 r8 13
+    rxor r18 r18 r22
+    rrotr r22 r8 22
+    rxor r18 r18 r22
+    rand r21 r8 r9
+    rand r22 r8 r10
+    rxor r21 r21 r22
+    rand r22 r9 r10
+    rxor r21 r21 r22
+    radd r17 r18 r21
+    rmov r15 r14
+    rmov r14 r13
+    rmov r13 r12
+    radd r12 r11 r16
+    rmov r11 r10
+    rmov r10 r9
+    rmov r9 r8
+    radd r8 r16 r17
+    rrotr r19 r12 6
+    rrotr r22 r12 11
+    rxor r19 r19 r22
+    rrotr r22 r12 25
+    rxor r19 r19 r22
+    rand r20 r12 r13
+    rnot r22 r12
+    rand r22 r22 r14
+    rxor r20 r20 r22
+    radd r16 r15 r19
+    radd r16 r16 r20
+    rset r22 0x240ca1cc
+    radd r16 r16 r22
+    radd r16 r16 r83
+    rrotr r18 r8 2
+    rrotr r22 r8 13
+    rxor r18 r18 r22
+    rrotr r22 r8 22
+    rxor r18 r18 r22
+    rand r21 r8 r9
+    rand r22 r8 r10
+    rxor r21 r21 r22
+    rand r22 r9 r10
+    rxor r21 r21 r22
+    radd r17 r18 r21
+    rmov r15 r14
+    rmov r14 r13
+    rmov r13 r12
+    radd r12 r11 r16
+    rmov r11 r10
+    rmov r10 r9
+    rmov r9 r8
+    radd r8 r16 r17
+    rrotr r19 r12 6
+    rrotr r22 r12 11
+    rxor r19 r19 r22
+    rrotr r22 r12 25
+    rxor r19 r19 r22
+    rand r20 r12 r13
+    rnot r22 r12
+    rand r22 r22 r14
+    rxor r20 r20 r22
+    radd r16 r15 r19
+    radd r16 r16 r20
+    rset r22 0x2de92c6f
+    radd r16 r16 r22
+    radd r16 r16 r84
+    rrotr r18 r8 2
+    rrotr r22 r8 13
+    rxor r18 r18 r22
+    rrotr r22 r8 22
+    rxor r18 r18 r22
+    rand r21 r8 r9
+    rand r22 r8 r10
+    rxor r21 r21 r22
+    rand r22 r9 r10
+    rxor r21 r21 r22
+    radd r17 r18 r21
+    rmov r15 r14
+    rmov r14 r13
+    rmov r13 r12
+    radd r12 r11 r16
+    rmov r11 r10
+    rmov r10 r9
+    rmov r9 r8
+    radd r8 r16 r17
+    rrotr r19 r12 6
+    rrotr r22 r12 11
+    rxor r19 r19 r22
+    rrotr r22 r12 25
+    rxor r19 r19 r22
+    rand r20 r12 r13
+    rnot r22 r12
+    rand r22 r22 r14
+    rxor r20 r20 r22
+    radd r16 r15 r19
+    radd r16 r16 r20
+    rset r22 0x4a7484aa
+    radd r16 r16 r22
+    radd r16 r16 r85
+    rrotr r18 r8 2
+    rrotr r22 r8 13
+    rxor r18 r18 r22
+    rrotr r22 r8 22
+    rxor r18 r18 r22
+    rand r21 r8 r9
+    rand r22 r8 r10
+    rxor r21 r21 r22
+    rand r22 r9 r10
+    rxor r21 r21 r22
+    radd r17 r18 r21
+    rmov r15 r14
+    rmov r14 r13
+    rmov r13 r12
+    radd r12 r11 r16
+    rmov r11 r10
+    rmov r10 r9
+    rmov r9 r8
+    radd r8 r16 r17
+    rrotr r19 r12 6
+    rrotr r22 r12 11
+    rxor r19 r19 r22
+    rrotr r22 r12 25
+    rxor r19 r19 r22
+    rand r20 r12 r13
+    rnot r22 r12
+    rand r22 r22 r14
+    rxor r20 r20 r22
+    radd r16 r15 r19
+    radd r16 r16 r20
+    rset r22 0x5cb0a9dc
+    radd r16 r16 r22
+    radd r16 r16 r86
+    rrotr r18 r8 2
+    rrotr r22 r8 13
+    rxor r18 r18 r22
+    rrotr r22 r8 22
+    rxor r18 r18 r22
+    rand r21 r8 r9
+    rand r22 r8 r10
+    rxor r21 r21 r22
+    rand r22 r9 r10
+    rxor r21 r21 r22
+    radd r17 r18 r21
+    rmov r15 r14
+    rmov r14 r13
+    rmov r13 r12
+    radd r12 r11 r16
+    rmov r11 r10
+    rmov r10 r9
+    rmov r9 r8
+    radd r8 r16 r17
+    rrotr r19 r12 6
+    rrotr r22 r12 11
+    rxor r19 r19 r22
+    rrotr r22 r12 25
+    rxor r19 r19 r22
+    rand r20 r12 r13
+    rnot r22 r12
+    rand r22 r22 r14
+    rxor r20 r20 r22
+    radd r16 r15 r19
+    radd r16 r16 r20
+    rset r22 0x76f988da
+    radd r16 r16 r22
+    radd r16 r16 r87
+    rrotr r18 r8 2
+    rrotr r22 r8 13
+    rxor r18 r18 r22
+    rrotr r22 r8 22
+    rxor r18 r18 r22
+    rand r21 r8 r9
+    rand r22 r8 r10
+    rxor r21 r21 r22
+    rand r22 r9 r10
+    rxor r21 r21 r22
+    radd r17 r18 r21
+    rmov r15 r14
+    rmov r14 r13
+    rmov r13 r12
+    radd r12 r11 r16
+    rmov r11 r10
+    rmov r10 r9
+    rmov r9 r8
+    radd r8 r16 r17
+    rrotr r19 r12 6
+    rrotr r22 r12 11
+    rxor r19 r19 r22
+    rrotr r22 r12 25
+    rxor r19 r19 r22
+    rand r20 r12 r13
+    rnot r22 r12
+    rand r22 r22 r14
+    rxor r20 r20 r22
+    radd r16 r15 r19
+    radd r16 r16 r20
+    rset r22 0x983e5152
+    radd r16 r16 r22
+    radd r16 r16 r88
+    rrotr r18 r8 2
+    rrotr r22 r8 13
+    rxor r18 r18 r22
+    rrotr r22 r8 22
+    rxor r18 r18 r22
+    rand r21 r8 r9
+    rand r22 r8 r10
+    rxor r21 r21 r22
+    rand r22 r9 r10
+    rxor r21 r21 r22
+    radd r17 r18 r21
+    rmov r15 r14
+    rmov r14 r13
+    rmov r13 r12
+    radd r12 r11 r16
+    rmov r11 r10
+    rmov r10 r9
+    rmov r9 r8
+    radd r8 r16 r17
+    rrotr r19 r12 6
+    rrotr r22 r12 11
+    rxor r19 r19 r22
+    rrotr r22 r12 25
+    rxor r19 r19 r22
+    rand r20 r12 r13
+    rnot r22 r12
+    rand r22 r22 r14
+    rxor r20 r20 r22
+    radd r16 r15 r19
+    radd r16 r16 r20
+    rset r22 0xa831c66d
+    radd r16 r16 r22
+    radd r16 r16 r89
+    rrotr r18 r8 2
+    rrotr r22 r8 13
+    rxor r18 r18 r22
+    rrotr r22 r8 22
+    rxor r18 r18 r22
+    rand r21 r8 r9
+    rand r22 r8 r10
+    rxor r21 r21 r22
+    rand r22 r9 r10
+    rxor r21 r21 r22
+    radd r17 r18 r21
+    rmov r15 r14
+    rmov r14 r13
+    rmov r13 r12
+    radd r12 r11 r16
+    rmov r11 r10
+    rmov r10 r9
+    rmov r9 r8
+    radd r8 r16 r17
+    rrotr r19 r12 6
+    rrotr r22 r12 11
+    rxor r19 r19 r22
+    rrotr r22 r12 25
+    rxor r19 r19 r22
+    rand r20 r12 r13
+    rnot r22 r12
+    rand r22 r22 r14
+    rxor r20 r20 r22
+    radd r16 r15 r19
+    radd r16 r16 r20
+    rset r22 0xb00327c8
+    radd r16 r16 r22
+    radd r16 r16 r90
+    rrotr r18 r8 2
+    rrotr r22 r8 13
+    rxor r18 r18 r22
+    rrotr r22 r8 22
+    rxor r18 r18 r22
+    rand r21 r8 r9
+    rand r22 r8 r10
+    rxor r21 r21 r22
+    rand r22 r9 r10
+    rxor r21 r21 r22
+    radd r17 r18 r21
+    rmov r15 r14
+    rmov r14 r13
+    rmov r13 r12
+    radd r12 r11 r16
+    rmov r11 r10
+    rmov r10 r9
+    rmov r9 r8
+    radd r8 r16 r17
+    rrotr r19 r12 6
+    rrotr r22 r12 11
+    rxor r19 r19 r22
+    rrotr r22 r12 25
+    rxor r19 r19 r22
+    rand r20 r12 r13
+    rnot r22 r12
+    rand r22 r22 r14
+    rxor r20 r20 r22
+    radd r16 r15 r19
+    radd r16 r16 r20
+    rset r22 0xbf597fc7
+    radd r16 r16 r22
+    radd r16 r16 r91
+    rrotr r18 r8 2
+    rrotr r22 r8 13
+    rxor r18 r18 r22
+    rrotr r22 r8 22
+    rxor r18 r18 r22
+    rand r21 r8 r9
+    rand r22 r8 r10
+    rxor r21 r21 r22
+    rand r22 r9 r10
+    rxor r21 r21 r22
+    radd r17 r18 r21
+    rmov r15 r14
+    rmov r14 r13
+    rmov r13 r12
+    radd r12 r11 r16
+    rmov r11 r10
+    rmov r10 r9
+    rmov r9 r8
+    radd r8 r16 r17
+    rrotr r19 r12 6
+    rrotr r22 r12 11
+    rxor r19 r19 r22
+    rrotr r22 r12 25
+    rxor r19 r19 r22
+    rand r20 r12 r13
+    rnot r22 r12
+    rand r22 r22 r14
+    rxor r20 r20 r22
+    radd r16 r15 r19
+    radd r16 r16 r20
+    rset r22 0xc6e00bf3
+    radd r16 r16 r22
+    radd r16 r16 r92
+    rrotr r18 r8 2
+    rrotr r22 r8 13
+    rxor r18 r18 r22
+    rrotr r22 r8 22
+    rxor r18 r18 r22
+    rand r21 r8 r9
+    rand r22 r8 r10
+    rxor r21 r21 r22
+    rand r22 r9 r10
+    rxor r21 r21 r22
+    radd r17 r18 r21
+    rmov r15 r14
+    rmov r14 r13
+    rmov r13 r12
+    radd r12 r11 r16
+    rmov r11 r10
+    rmov r10 r9
+    rmov r9 r8
+    radd r8 r16 r17
+    rrotr r19 r12 6
+    rrotr r22 r12 11
+    rxor r19 r19 r22
+    rrotr r22 r12 25
+    rxor r19 r19 r22
+    rand r20 r12 r13
+    rnot r22 r12
+    rand r22 r22 r14
+    rxor r20 r20 r22
+    radd r16 r15 r19
+    radd r16 r16 r20
+    rset r22 0xd5a79147
+    radd r16 r16 r22
+    radd r16 r16 r93
+    rrotr r18 r8 2
+    rrotr r22 r8 13
+    rxor r18 r18 r22
+    rrotr r22 r8 22
+    rxor r18 r18 r22
+    rand r21 r8 r9
+    rand r22 r8 r10
+    rxor r21 r21 r22
+    rand r22 r9 r10
+    rxor r21 r21 r22
+    radd r17 r18 r21
+    rmov r15 r14
+    rmov r14 r13
+    rmov r13 r12
+    radd r12 r11 r16
+    rmov r11 r10
+    rmov r10 r9
+    rmov r9 r8
+    radd r8 r16 r17
+    rrotr r19 r12 6
+    rrotr r22 r12 11
+    rxor r19 r19 r22
+    rrotr r22 r12 25
+    rxor r19 r19 r22
+    rand r20 r12 r13
+    rnot r22 r12
+    rand r22 r22 r14
+    rxor r20 r20 r22
+    radd r16 r15 r19
+    radd r16 r16 r20
+    rset r22 0x06ca6351
+    radd r16 r16 r22
+    radd r16 r16 r94
+    rrotr r18 r8 2
+    rrotr r22 r8 13
+    rxor r18 r18 r22
+    rrotr r22 r8 22
+    rxor r18 r18 r22
+    rand r21 r8 r9
+    rand r22 r8 r10
+    rxor r21 r21 r22
+    rand r22 r9 r10
+    rxor r21 r21 r22
+    radd r17 r18 r21
+    rmov r15 r14
+    rmov r14 r13
+    rmov r13 r12
+    radd r12 r11 r16
+    rmov r11 r10
+    rmov r10 r9
+    rmov r9 r8
+    radd r8 r16 r17
+    rrotr r19 r12 6
+    rrotr r22 r12 11
+    rxor r19 r19 r22
+    rrotr r22 r12 25
+    rxor r19 r19 r22
+    rand r20 r12 r13
+    rnot r22 r12
+    rand r22 r22 r14
+    rxor r20 r20 r22
+    radd r16 r15 r19
+    radd r16 r16 r20
+    rset r22 0x14292967
+    radd r16 r16 r22
+    radd r16 r16 r95
+    rrotr r18 r8 2
+    rrotr r22 r8 13
+    rxor r18 r18 r22
+    rrotr r22 r8 22
+    rxor r18 r18 r22
+    rand r21 r8 r9
+    rand r22 r8 r10
+    rxor r21 r21 r22
+    rand r22 r9 r10
+    rxor r21 r21 r22
+    radd r17 r18 r21
+    rmov r15 r14
+    rmov r14 r13
+    rmov r13 r12
+    radd r12 r11 r16
+    rmov r11 r10
+    rmov r10 r9
+    rmov r9 r8
+    radd r8 r16 r17
+    rrotr r19 r12 6
+    rrotr r22 r12 11
+    rxor r19 r19 r22
+    rrotr r22 r12 25
+    rxor r19 r19 r22
+    rand r20 r12 r13
+    rnot r22 r12
+    rand r22 r22 r14
+    rxor r20 r20 r22
+    radd r16 r15 r19
+    radd r16 r16 r20
+    rset r22 0x27b70a85
+    radd r16 r16 r22
+    radd r16 r16 r96
+    rrotr r18 r8 2
+    rrotr r22 r8 13
+    rxor r18 r18 r22
+    rrotr r22 r8 22
+    rxor r18 r18 r22
+    rand r21 r8 r9
+    rand r22 r8 r10
+    rxor r21 r21 r22
+    rand r22 r9 r10
+    rxor r21 r21 r22
+    radd r17 r18 r21
+    rmov r15 r14
+    rmov r14 r13
+    rmov r13 r12
+    radd r12 r11 r16
+    rmov r11 r10
+    rmov r10 r9
+    rmov r9 r8
+    radd r8 r16 r17
+    rrotr r19 r12 6
+    rrotr r22 r12 11
+    rxor r19 r19 r22
+    rrotr r22 r12 25
+    rxor r19 r19 r22
+    rand r20 r12 r13
+    rnot r22 r12
+    rand r22 r22 r14
+    rxor r20 r20 r22
+    radd r16 r15 r19
+    radd r16 r16 r20
+    rset r22 0x2e1b2138
+    radd r16 r16 r22
+    radd r16 r16 r97
+    rrotr r18 r8 2
+    rrotr r22 r8 13
+    rxor r18 r18 r22
+    rrotr r22 r8 22
+    rxor r18 r18 r22
+    rand r21 r8 r9
+    rand r22 r8 r10
+    rxor r21 r21 r22
+    rand r22 r9 r10
+    rxor r21 r21 r22
+    radd r17 r18 r21
+    rmov r15 r14
+    rmov r14 r13
+    rmov r13 r12
+    radd r12 r11 r16
+    rmov r11 r10
+    rmov r10 r9
+    rmov r9 r8
+    radd r8 r16 r17
+    rrotr r19 r12 6
+    rrotr r22 r12 11
+    rxor r19 r19 r22
+    rrotr r22 r12 25
+    rxor r19 r19 r22
+    rand r20 r12 r13
+    rnot r22 r12
+    rand r22 r22 r14
+    rxor r20 r20 r22
+    radd r16 r15 r19
+    radd r16 r16 r20
+    rset r22 0x4d2c6dfc
+    radd r16 r16 r22
+    radd r16 r16 r98
+    rrotr r18 r8 2
+    rrotr r22 r8 13
+    rxor r18 r18 r22
+    rrotr r22 r8 22
+    rxor r18 r18 r22
+    rand r21 r8 r9
+    rand r22 r8 r10
+    rxor r21 r21 r22
+    rand r22 r9 r10
+    rxor r21 r21 r22
+    radd r17 r18 r21
+    rmov r15 r14
+    rmov r14 r13
+    rmov r13 r12
+    radd r12 r11 r16
+    rmov r11 r10
+    rmov r10 r9
+    rmov r9 r8
+    radd r8 r16 r17
+    rrotr r19 r12 6
+    rrotr r22 r12 11
+    rxor r19 r19 r22
+    rrotr r22 r12 25
+    rxor r19 r19 r22
+    rand r20 r12 r13
+    rnot r22 r12
+    rand r22 r22 r14
+    rxor r20 r20 r22
+    radd r16 r15 r19
+    radd r16 r16 r20
+    rset r22 0x53380d13
+    radd r16 r16 r22
+    radd r16 r16 r99
+    rrotr r18 r8 2
+    rrotr r22 r8 13
+    rxor r18 r18 r22
+    rrotr r22 r8 22
+    rxor r18 r18 r22
+    rand r21 r8 r9
+    rand r22 r8 r10
+    rxor r21 r21 r22
+    rand r22 r9 r10
+    rxor r21 r21 r22
+    radd r17 r18 r21
+    rmov r15 r14
+    rmov r14 r13
+    rmov r13 r12
+    radd r12 r11 r16
+    rmov r11 r10
+    rmov r10 r9
+    rmov r9 r8
+    radd r8 r16 r17
+    rrotr r19 r12 6
+    rrotr r22 r12 11
+    rxor r19 r19 r22
+    rrotr r22 r12 25
+    rxor r19 r19 r22
+    rand r20 r12 r13
+    rnot r22 r12
+    rand r22 r22 r14
+    rxor r20 r20 r22
+    radd r16 r15 r19
+    radd r16 r16 r20
+    rset r22 0x650a7354
+    radd r16 r16 r22
+    radd r16 r16 r100
+    rrotr r18 r8 2
+    rrotr r22 r8 13
+    rxor r18 r18 r22
+    rrotr r22 r8 22
+    rxor r18 r18 r22
+    rand r21 r8 r9
+    rand r22 r8 r10
+    rxor r21 r21 r22
+    rand r22 r9 r10
+    rxor r21 r21 r22
+    radd r17 r18 r21
+    rmov r15 r14
+    rmov r14 r13
+    rmov r13 r12
+    radd r12 r11 r16
+    rmov r11 r10
+    rmov r10 r9
+    rmov r9 r8
+    radd r8 r16 r17
+    rrotr r19 r12 6
+    rrotr r22 r12 11
+    rxor r19 r19 r22
+    rrotr r22 r12 25
+    rxor r19 r19 r22
+    rand r20 r12 r13
+    rnot r22 r12
+    rand r22 r22 r14
+    rxor r20 r20 r22
+    radd r16 r15 r19
+    radd r16 r16 r20
+    rset r22 0x766a0abb
+    radd r16 r16 r22
+    radd r16 r16 r101
+    rrotr r18 r8 2
+    rrotr r22 r8 13
+    rxor r18 r18 r22
+    rrotr r22 r8 22
+    rxor r18 r18 r22
+    rand r21 r8 r9
+    rand r22 r8 r10
+    rxor r21 r21 r22
+    rand r22 r9 r10
+    rxor r21 r21 r22
+    radd r17 r18 r21
+    rmov r15 r14
+    rmov r14 r13
+    rmov r13 r12
+    radd r12 r11 r16
+    rmov r11 r10
+    rmov r10 r9
+    rmov r9 r8
+    radd r8 r16 r17
+    rrotr r19 r12 6
+    rrotr r22 r12 11
+    rxor r19 r19 r22
+    rrotr r22 r12 25
+    rxor r19 r19 r22
+    rand r20 r12 r13
+    rnot r22 r12
+    rand r22 r22 r14
+    rxor r20 r20 r22
+    radd r16 r15 r19
+    radd r16 r16 r20
+    rset r22 0x81c2c92e
+    radd r16 r16 r22
+    radd r16 r16 r102
+    rrotr r18 r8 2
+    rrotr r22 r8 13
+    rxor r18 r18 r22
+    rrotr r22 r8 22
+    rxor r18 r18 r22
+    rand r21 r8 r9
+    rand r22 r8 r10
+    rxor r21 r21 r22
+    rand r22 r9 r10
+    rxor r21 r21 r22
+    radd r17 r18 r21
+    rmov r15 r14
+    rmov r14 r13
+    rmov r13 r12
+    radd r12 r11 r16
+    rmov r11 r10
+    rmov r10 r9
+    rmov r9 r8
+    radd r8 r16 r17
+    rrotr r19 r12 6
+    rrotr r22 r12 11
+    rxor r19 r19 r22
+    rrotr r22 r12 25
+    rxor r19 r19 r22
+    rand r20 r12 r13
+    rnot r22 r12
+    rand r22 r22 r14
+    rxor r20 r20 r22
+    radd r16 r15 r19
+    radd r16 r16 r20
+    rset r22 0x92722c85
+    radd r16 r16 r22
+    radd r16 r16 r103
+    rrotr r18 r8 2
+    rrotr r22 r8 13
+    rxor r18 r18 r22
+    rrotr r22 r8 22
+    rxor r18 r18 r22
+    rand r21 r8 r9
+    rand r22 r8 r10
+    rxor r21 r21 r22
+    rand r22 r9 r10
+    rxor r21 r21 r22
+    radd r17 r18 r21
+    rmov r15 r14
+    rmov r14 r13
+    rmov r13 r12
+    radd r12 r11 r16
+    rmov r11 r10
+    rmov r10 r9
+    rmov r9 r8
+    radd r8 r16 r17
+    rrotr r19 r12 6
+    rrotr r22 r12 11
+    rxor r19 r19 r22
+    rrotr r22 r12 25
+    rxor r19 r19 r22
+    rand r20 r12 r13
+    rnot r22 r12
+    rand r22 r22 r14
+    rxor r20 r20 r22
+    radd r16 r15 r19
+    radd r16 r16 r20
+    rset r22 0xa2bfe8a1
+    radd r16 r16 r22
+    radd r16 r16 r104
+    rrotr r18 r8 2
+    rrotr r22 r8 13
+    rxor r18 r18 r22
+    rrotr r22 r8 22
+    rxor r18 r18 r22
+    rand r21 r8 r9
+    rand r22 r8 r10
+    rxor r21 r21 r22
+    rand r22 r9 r10
+    rxor r21 r21 r22
+    radd r17 r18 r21
+    rmov r15 r14
+    rmov r14 r13
+    rmov r13 r12
+    radd r12 r11 r16
+    rmov r11 r10
+    rmov r10 r9
+    rmov r9 r8
+    radd r8 r16 r17
+    rrotr r19 r12 6
+    rrotr r22 r12 11
+    rxor r19 r19 r22
+    rrotr r22 r12 25
+    rxor r19 r19 r22
+    rand r20 r12 r13
+    rnot r22 r12
+    rand r22 r22 r14
+    rxor r20 r20 r22
+    radd r16 r15 r19
+    radd r16 r16 r20
+    rset r22 0xa81a664b
+    radd r16 r16 r22
+    radd r16 r16 r105
+    rrotr r18 r8 2
+    rrotr r22 r8 13
+    rxor r18 r18 r22
+    rrotr r22 r8 22
+    rxor r18 r18 r22
+    rand r21 r8 r9
+    rand r22 r8 r10
+    rxor r21 r21 r22
+    rand r22 r9 r10
+    rxor r21 r21 r22
+    radd r17 r18 r21
+    rmov r15 r14
+    rmov r14 r13
+    rmov r13 r12
+    radd r12 r11 r16
+    rmov r11 r10
+    rmov r10 r9
+    rmov r9 r8
+    radd r8 r16 r17
+    rrotr r19 r12 6
+    rrotr r22 r12 11
+    rxor r19 r19 r22
+    rrotr r22 r12 25
+    rxor r19 r19 r22
+    rand r20 r12 r13
+    rnot r22 r12
+    rand r22 r22 r14
+    rxor r20 r20 r22
+    radd r16 r15 r19
+    radd r16 r16 r20
+    rset r22 0xc24b8b70
+    radd r16 r16 r22
+    radd r16 r16 r106
+    rrotr r18 r8 2
+    rrotr r22 r8 13
+    rxor r18 r18 r22
+    rrotr r22 r8 22
+    rxor r18 r18 r22
+    rand r21 r8 r9
+    rand r22 r8 r10
+    rxor r21 r21 r22
+    rand r22 r9 r10
+    rxor r21 r21 r22
+    radd r17 r18 r21
+    rmov r15 r14
+    rmov r14 r13
+    rmov r13 r12
+    radd r12 r11 r16
+    rmov r11 r10
+    rmov r10 r9
+    rmov r9 r8
+    radd r8 r16 r17
+    rrotr r19 r12 6
+    rrotr r22 r12 11
+    rxor r19 r19 r22
+    rrotr r22 r12 25
+    rxor r19 r19 r22
+    rand r20 r12 r13
+    rnot r22 r12
+    rand r22 r22 r14
+    rxor r20 r20 r22
+    radd r16 r15 r19
+    radd r16 r16 r20
+    rset r22 0xc76c51a3
+    radd r16 r16 r22
+    radd r16 r16 r107
+    rrotr r18 r8 2
+    rrotr r22 r8 13
+    rxor r18 r18 r22
+    rrotr r22 r8 22
+    rxor r18 r18 r22
+    rand r21 r8 r9
+    rand r22 r8 r10
+    rxor r21 r21 r22
+    rand r22 r9 r10
+    rxor r21 r21 r22
+    radd r17 r18 r21
+    rmov r15 r14
+    rmov r14 r13
+    rmov r13 r12
+    radd r12 r11 r16
+    rmov r11 r10
+    rmov r10 r9
+    rmov r9 r8
+    radd r8 r16 r17
+    rrotr r19 r12 6
+    rrotr r22 r12 11
+    rxor r19 r19 r22
+    rrotr r22 r12 25
+    rxor r19 r19 r22
+    rand r20 r12 r13
+    rnot r22 r12
+    rand r22 r22 r14
+    rxor r20 r20 r22
+    radd r16 r15 r19
+    radd r16 r16 r20
+    rset r22 0xd192e819
+    radd r16 r16 r22
+    radd r16 r16 r108
+    rrotr r18 r8 2
+    rrotr r22 r8 13
+    rxor r18 r18 r22
+    rrotr r22 r8 22
+    rxor r18 r18 r22
+    rand r21 r8 r9
+    rand r22 r8 r10
+    rxor r21 r21 r22
+    rand r22 r9 r10
+    rxor r21 r21 r22
+    radd r17 r18 r21
+    rmov r15 r14
+    rmov r14 r13
+    rmov r13 r12
+    radd r12 r11 r16
+    rmov r11 r10
+    rmov r10 r9
+    rmov r9 r8
+    radd r8 r16 r17
+    rrotr r19 r12 6
+    rrotr r22 r12 11
+    rxor r19 r19 r22
+    rrotr r22 r12 25
+    rxor r19 r19 r22
+    rand r20 r12 r13
+    rnot r22 r12
+    rand r22 r22 r14
+    rxor r20 r20 r22
+    radd r16 r15 r19
+    radd r16 r16 r20
+    rset r22 0xd6990624
+    radd r16 r16 r22
+    radd r16 r16 r109
+    rrotr r18 r8 2
+    rrotr r22 r8 13
+    rxor r18 r18 r22
+    rrotr r22 r8 22
+    rxor r18 r18 r22
+    rand r21 r8 r9
+    rand r22 r8 r10
+    rxor r21 r21 r22
+    rand r22 r9 r10
+    rxor r21 r21 r22
+    radd r17 r18 r21
+    rmov r15 r14
+    rmov r14 r13
+    rmov r13 r12
+    radd r12 r11 r16
+    rmov r11 r10
+    rmov r10 r9
+    rmov r9 r8
+    radd r8 r16 r17
+    rrotr r19 r12 6
+    rrotr r22 r12 11
+    rxor r19 r19 r22
+    rrotr r22 r12 25
+    rxor r19 r19 r22
+    rand r20 r12 r13
+    rnot r22 r12
+    rand r22 r22 r14
+    rxor r20 r20 r22
+    radd r16 r15 r19
+    radd r16 r16 r20
+    rset r22 0xf40e3585
+    radd r16 r16 r22
+    radd r16 r16 r110
+    rrotr r18 r8 2
+    rrotr r22 r8 13
+    rxor r18 r18 r22
+    rrotr r22 r8 22
+    rxor r18 r18 r22
+    rand r21 r8 r9
+    rand r22 r8 r10
+    rxor r21 r21 r22
+    rand r22 r9 r10
+    rxor r21 r21 r22
+    radd r17 r18 r21
+    rmov r15 r14
+    rmov r14 r13
+    rmov r13 r12
+    radd r12 r11 r16
+    rmov r11 r10
+    rmov r10 r9
+    rmov r9 r8
+    radd r8 r16 r17
+    rrotr r19 r12 6
+    rrotr r22 r12 11
+    rxor r19 r19 r22
+    rrotr r22 r12 25
+    rxor r19 r19 r22
+    rand r20 r12 r13
+    rnot r22 r12
+    rand r22 r22 r14
+    rxor r20 r20 r22
+    radd r16 r15 r19
+    radd r16 r16 r20
+    rset r22 0x106aa070
+    radd r16 r16 r22
+    radd r16 r16 r111
+    rrotr r18 r8 2
+    rrotr r22 r8 13
+    rxor r18 r18 r22
+    rrotr r22 r8 22
+    rxor r18 r18 r22
+    rand r21 r8 r9
+    rand r22 r8 r10
+    rxor r21 r21 r22
+    rand r22 r9 r10
+    rxor r21 r21 r22
+    radd r17 r18 r21
+    rmov r15 r14
+    rmov r14 r13
+    rmov r13 r12
+    radd r12 r11 r16
+    rmov r11 r10
+    rmov r10 r9
+    rmov r9 r8
+    radd r8 r16 r17
+    rrotr r19 r12 6
+    rrotr r22 r12 11
+    rxor r19 r19 r22
+    rrotr r22 r12 25
+    rxor r19 r19 r22
+    rand r20 r12 r13
+    rnot r22 r12
+    rand r22 r22 r14
+    rxor r20 r20 r22
+    radd r16 r15 r19
+    radd r16 r16 r20
+    rset r22 0x19a4c116
+    radd r16 r16 r22
+    radd r16 r16 r112
+    rrotr r18 r8 2
+    rrotr r22 r8 13
+    rxor r18 r18 r22
+    rrotr r22 r8 22
+    rxor r18 r18 r22
+    rand r21 r8 r9
+    rand r22 r8 r10
+    rxor r21 r21 r22
+    rand r22 r9 r10
+    rxor r21 r21 r22
+    radd r17 r18 r21
+    rmov r15 r14
+    rmov r14 r13
+    rmov r13 r12
+    radd r12 r11 r16
+    rmov r11 r10
+    rmov r10 r9
+    rmov r9 r8
+    radd r8 r16 r17
+    rrotr r19 r12 6
+    rrotr r22 r12 11
+    rxor r19 r19 r22
+    rrotr r22 r12 25
+    rxor r19 r19 r22
+    rand r20 r12 r13
+    rnot r22 r12
+    rand r22 r22 r14
+    rxor r20 r20 r22
+    radd r16 r15 r19
+    radd r16 r16 r20
+    rset r22 0x1e376c08
+    radd r16 r16 r22
+    radd r16 r16 r113
+    rrotr r18 r8 2
+    rrotr r22 r8 13
+    rxor r18 r18 r22
+    rrotr r22 r8 22
+    rxor r18 r18 r22
+    rand r21 r8 r9
+    rand r22 r8 r10
+    rxor r21 r21 r22
+    rand r22 r9 r10
+    rxor r21 r21 r22
+    radd r17 r18 r21
+    rmov r15 r14
+    rmov r14 r13
+    rmov r13 r12
+    radd r12 r11 r16
+    rmov r11 r10
+    rmov r10 r9
+    rmov r9 r8
+    radd r8 r16 r17
+    rrotr r19 r12 6
+    rrotr r22 r12 11
+    rxor r19 r19 r22
+    rrotr r22 r12 25
+    rxor r19 r19 r22
+    rand r20 r12 r13
+    rnot r22 r12
+    rand r22 r22 r14
+    rxor r20 r20 r22
+    radd r16 r15 r19
+    radd r16 r16 r20
+    rset r22 0x2748774c
+    radd r16 r16 r22
+    radd r16 r16 r114
+    rrotr r18 r8 2
+    rrotr r22 r8 13
+    rxor r18 r18 r22
+    rrotr r22 r8 22
+    rxor r18 r18 r22
+    rand r21 r8 r9
+    rand r22 r8 r10
+    rxor r21 r21 r22
+    rand r22 r9 r10
+    rxor r21 r21 r22
+    radd r17 r18 r21
+    rmov r15 r14
+    rmov r14 r13
+    rmov r13 r12
+    radd r12 r11 r16
+    rmov r11 r10
+    rmov r10 r9
+    rmov r9 r8
+    radd r8 r16 r17
+    rrotr r19 r12 6
+    rrotr r22 r12 11
+    rxor r19 r19 r22
+    rrotr r22 r12 25
+    rxor r19 r19 r22
+    rand r20 r12 r13
+    rnot r22 r12
+    rand r22 r22 r14
+    rxor r20 r20 r22
+    radd r16 r15 r19
+    radd r16 r16 r20
+    rset r22 0x34b0bcb5
+    radd r16 r16 r22
+    radd r16 r16 r115
+    rrotr r18 r8 2
+    rrotr r22 r8 13
+    rxor r18 r18 r22
+    rrotr r22 r8 22
+    rxor r18 r18 r22
+    rand r21 r8 r9
+    rand r22 r8 r10
+    rxor r21 r21 r22
+    rand r22 r9 r10
+    rxor r21 r21 r22
+    radd r17 r18 r21
+    rmov r15 r14
+    rmov r14 r13
+    rmov r13 r12
+    radd r12 r11 r16
+    rmov r11 r10
+    rmov r10 r9
+    rmov r9 r8
+    radd r8 r16 r17
+    rrotr r19 r12 6
+    rrotr r22 r12 11
+    rxor r19 r19 r22
+    rrotr r22 r12 25
+    rxor r19 r19 r22
+    rand r20 r12 r13
+    rnot r22 r12
+    rand r22 r22 r14
+    rxor r20 r20 r22
+    radd r16 r15 r19
+    radd r16 r16 r20
+    rset r22 0x391c0cb3
+    radd r16 r16 r22
+    radd r16 r16 r116
+    rrotr r18 r8 2
+    rrotr r22 r8 13
+    rxor r18 r18 r22
+    rrotr r22 r8 22
+    rxor r18 r18 r22
+    rand r21 r8 r9
+    rand r22 r8 r10
+    rxor r21 r21 r22
+    rand r22 r9 r10
+    rxor r21 r21 r22
+    radd r17 r18 r21
+    rmov r15 r14
+    rmov r14 r13
+    rmov r13 r12
+    radd r12 r11 r16
+    rmov r11 r10
+    rmov r10 r9
+    rmov r9 r8
+    radd r8 r16 r17
+    rrotr r19 r12 6
+    rrotr r22 r12 11
+    rxor r19 r19 r22
+    rrotr r22 r12 25
+    rxor r19 r19 r22
+    rand r20 r12 r13
+    rnot r22 r12
+    rand r22 r22 r14
+    rxor r20 r20 r22
+    radd r16 r15 r19
+    radd r16 r16 r20
+    rset r22 0x4ed8aa4a
+    radd r16 r16 r22
+    radd r16 r16 r117
+    rrotr r18 r8 2
+    rrotr r22 r8 13
+    rxor r18 r18 r22
+    rrotr r22 r8 22
+    rxor r18 r18 r22
+    rand r21 r8 r9
+    rand r22 r8 r10
+    rxor r21 r21 r22
+    rand r22 r9 r10
+    rxor r21 r21 r22
+    radd r17 r18 r21
+    rmov r15 r14
+    rmov r14 r13
+    rmov r13 r12
+    radd r12 r11 r16
+    rmov r11 r10
+    rmov r10 r9
+    rmov r9 r8
+    radd r8 r16 r17
+    rrotr r19 r12 6
+    rrotr r22 r12 11
+    rxor r19 r19 r22
+    rrotr r22 r12 25
+    rxor r19 r19 r22
+    rand r20 r12 r13
+    rnot r22 r12
+    rand r22 r22 r14
+    rxor r20 r20 r22
+    radd r16 r15 r19
+    radd r16 r16 r20
+    rset r22 0x5b9cca4f
+    radd r16 r16 r22
+    radd r16 r16 r118
+    rrotr r18 r8 2
+    rrotr r22 r8 13
+    rxor r18 r18 r22
+    rrotr r22 r8 22
+    rxor r18 r18 r22
+    rand r21 r8 r9
+    rand r22 r8 r10
+    rxor r21 r21 r22
+    rand r22 r9 r10
+    rxor r21 r21 r22
+    radd r17 r18 r21
+    rmov r15 r14
+    rmov r14 r13
+    rmov r13 r12
+    radd r12 r11 r16
+    rmov r11 r10
+    rmov r10 r9
+    rmov r9 r8
+    radd r8 r16 r17
+    rrotr r19 r12 6
+    rrotr r22 r12 11
+    rxor r19 r19 r22
+    rrotr r22 r12 25
+    rxor r19 r19 r22
+    rand r20 r12 r13
+    rnot r22 r12
+    rand r22 r22 r14
+    rxor r20 r20 r22
+    radd r16 r15 r19
+    radd r16 r16 r20
+    rset r22 0x682e6ff3
+    radd r16 r16 r22
+    radd r16 r16 r119
+    rrotr r18 r8 2
+    rrotr r22 r8 13
+    rxor r18 r18 r22
+    rrotr r22 r8 22
+    rxor r18 r18 r22
+    rand r21 r8 r9
+    rand r22 r8 r10
+    rxor r21 r21 r22
+    rand r22 r9 r10
+    rxor r21 r21 r22
+    radd r17 r18 r21
+    rmov r15 r14
+    rmov r14 r13
+    rmov r13 r12
+    radd r12 r11 r16
+    rmov r11 r10
+    rmov r10 r9
+    rmov r9 r8
+    radd r8 r16 r17
+    rrotr r19 r12 6
+    rrotr r22 r12 11
+    rxor r19 r19 r22
+    rrotr r22 r12 25
+    rxor r19 r19 r22
+    rand r20 r12 r13
+    rnot r22 r12
+    rand r22 r22 r14
+    rxor r20 r20 r22
+    radd r16 r15 r19
+    radd r16 r16 r20
+    rset r22 0x748f82ee
+    radd r16 r16 r22
+    radd r16 r16 r120
+    rrotr r18 r8 2
+    rrotr r22 r8 13
+    rxor r18 r18 r22
+    rrotr r22 r8 22
+    rxor r18 r18 r22
+    rand r21 r8 r9
+    rand r22 r8 r10
+    rxor r21 r21 r22
+    rand r22 r9 r10
+    rxor r21 r21 r22
+    radd r17 r18 r21
+    rmov r15 r14
+    rmov r14 r13
+    rmov r13 r12
+    radd r12 r11 r16
+    rmov r11 r10
+    rmov r10 r9
+    rmov r9 r8
+    radd r8 r16 r17
+    rrotr r19 r12 6
+    rrotr r22 r12 11
+    rxor r19 r19 r22
+    rrotr r22 r12 25
+    rxor r19 r19 r22
+    rand r20 r12 r13
+    rnot r22 r12
+    rand r22 r22 r14
+    rxor r20 r20 r22
+    radd r16 r15 r19
+    radd r16 r16 r20
+    rset r22 0x78a5636f
+    radd r16 r16 r22
+    radd r16 r16 r121
+    rrotr r18 r8 2
+    rrotr r22 r8 13
+    rxor r18 r18 r22
+    rrotr r22 r8 22
+    rxor r18 r18 r22
+    rand r21 r8 r9
+    rand r22 r8 r10
+    rxor r21 r21 r22
+    rand r22 r9 r10
+    rxor r21 r21 r22
+    radd r17 r18 r21
+    rmov r15 r14
+    rmov r14 r13
+    rmov r13 r12
+    radd r12 r11 r16
+    rmov r11 r10
+    rmov r10 r9
+    rmov r9 r8
+    radd r8 r16 r17
+    rrotr r19 r12 6
+    rrotr r22 r12 11
+    rxor r19 r19 r22
+    rrotr r22 r12 25
+    rxor r19 r19 r22
+    rand r20 r12 r13
+    rnot r22 r12
+    rand r22 r22 r14
+    rxor r20 r20 r22
+    radd r16 r15 r19
+    radd r16 r16 r20
+    rset r22 0x84c87814
+    radd r16 r16 r22
+    radd r16 r16 r122
+    rrotr r18 r8 2
+    rrotr r22 r8 13
+    rxor r18 r18 r22
+    rrotr r22 r8 22
+    rxor r18 r18 r22
+    rand r21 r8 r9
+    rand r22 r8 r10
+    rxor r21 r21 r22
+    rand r22 r9 r10
+    rxor r21 r21 r22
+    radd r17 r18 r21
+    rmov r15 r14
+    rmov r14 r13
+    rmov r13 r12
+    radd r12 r11 r16
+    rmov r11 r10
+    rmov r10 r9
+    rmov r9 r8
+    radd r8 r16 r17
+    rrotr r19 r12 6
+    rrotr r22 r12 11
+    rxor r19 r19 r22
+    rrotr r22 r12 25
+    rxor r19 r19 r22
+    rand r20 r12 r13
+    rnot r22 r12
+    rand r22 r22 r14
+    rxor r20 r20 r22
+    radd r16 r15 r19
+    radd r16 r16 r20
+    rset r22 0x8cc70208
+    radd r16 r16 r22
+    radd r16 r16 r123
+    rrotr r18 r8 2
+    rrotr r22 r8 13
+    rxor r18 r18 r22
+    rrotr r22 r8 22
+    rxor r18 r18 r22
+    rand r21 r8 r9
+    rand r22 r8 r10
+    rxor r21 r21 r22
+    rand r22 r9 r10
+    rxor r21 r21 r22
+    radd r17 r18 r21
+    rmov r15 r14
+    rmov r14 r13
+    rmov r13 r12
+    radd r12 r11 r16
+    rmov r11 r10
+    rmov r10 r9
+    rmov r9 r8
+    radd r8 r16 r17
+    rrotr r19 r12 6
+    rrotr r22 r12 11
+    rxor r19 r19 r22
+    rrotr r22 r12 25
+    rxor r19 r19 r22
+    rand r20 r12 r13
+    rnot r22 r12
+    rand r22 r22 r14
+    rxor r20 r20 r22
+    radd r16 r15 r19
+    radd r16 r16 r20
+    rset r22 0x90befffa
+    radd r16 r16 r22
+    radd r16 r16 r124
+    rrotr r18 r8 2
+    rrotr r22 r8 13
+    rxor r18 r18 r22
+    rrotr r22 r8 22
+    rxor r18 r18 r22
+    rand r21 r8 r9
+    rand r22 r8 r10
+    rxor r21 r21 r22
+    rand r22 r9 r10
+    rxor r21 r21 r22
+    radd r17 r18 r21
+    rmov r15 r14
+    rmov r14 r13
+    rmov r13 r12
+    radd r12 r11 r16
+    rmov r11 r10
+    rmov r10 r9
+    rmov r9 r8
+    radd r8 r16 r17
+    rrotr r19 r12 6
+    rrotr r22 r12 11
+    rxor r19 r19 r22
+    rrotr r22 r12 25
+    rxor r19 r19 r22
+    rand r20 r12 r13
+    rnot r22 r12
+    rand r22 r22 r14
+    rxor r20 r20 r22
+    radd r16 r15 r19
+    radd r16 r16 r20
+    rset r22 0xa4506ceb
+    radd r16 r16 r22
+    radd r16 r16 r125
+    rrotr r18 r8 2
+    rrotr r22 r8 13
+    rxor r18 r18 r22
+    rrotr r22 r8 22
+    rxor r18 r18 r22
+    rand r21 r8 r9
+    rand r22 r8 r10
+    rxor r21 r21 r22
+    rand r22 r9 r10
+    rxor r21 r21 r22
+    radd r17 r18 r21
+    rmov r15 r14
+    rmov r14 r13
+    rmov r13 r12
+    radd r12 r11 r16
+    rmov r11 r10
+    rmov r10 r9
+    rmov r9 r8
+    radd r8 r16 r17
+    rrotr r19 r12 6
+    rrotr r22 r12 11
+    rxor r19 r19 r22
+    rrotr r22 r12 25
+    rxor r19 r19 r22
+    rand r20 r12 r13
+    rnot r22 r12
+    rand r22 r22 r14
+    rxor r20 r20 r22
+    radd r16 r15 r19
+    radd r16 r16 r20
+    rset r22 0xbef9a3f7
+    radd r16 r16 r22
+    radd r16 r16 r126
+    rrotr r18 r8 2
+    rrotr r22 r8 13
+    rxor r18 r18 r22
+    rrotr r22 r8 22
+    rxor r18 r18 r22
+    rand r21 r8 r9
+    rand r22 r8 r10
+    rxor r21 r21 r22
+    rand r22 r9 r10
+    rxor r21 r21 r22
+    radd r17 r18 r21
+    rmov r15 r14
+    rmov r14 r13
+    rmov r13 r12
+    radd r12 r11 r16
+    rmov r11 r10
+    rmov r10 r9
+    rmov r9 r8
+    radd r8 r16 r17
+    rrotr r19 r12 6
+    rrotr r22 r12 11
+    rxor r19 r19 r22
+    rrotr r22 r12 25
+    rxor r19 r19 r22
+    rand r20 r12 r13
+    rnot r22 r12
+    rand r22 r22 r14
+    rxor r20 r20 r22
+    radd r16 r15 r19
+    radd r16 r16 r20
+    rset r22 0xc67178f2
+    radd r16 r16 r22
+    radd r16 r16 r127
+    rrotr r18 r8 2
+    rrotr r22 r8 13
+    rxor r18 r18 r22
+    rrotr r22 r8 22
+    rxor r18 r18 r22
+    rand r21 r8 r9
+    rand r22 r8 r10
+    rxor r21 r21 r22
+    rand r22 r9 r10
+    rxor r21 r21 r22
+    radd r17 r18 r21
+    rmov r15 r14
+    rmov r14 r13
+    rmov r13 r12
+    radd r12 r11 r16
+    rmov r11 r10
+    rmov r10 r9
+    rmov r9 r8
+    radd r8 r16 r17
+    radd r0 r0 r8
+    radd r1 r1 r9
+    radd r2 r2 r10
+    radd r3 r3 r11
+    radd r4 r4 r12
+    radd r5 r5 r13
+    radd r6 r6 r14
+    radd r7 r7 r15
+    raddi r30 r30 0x00000040
+    rjlt r30 r31 L_60
+    rset r32 0x00000000
+    mstbe r32 r0
+    raddi r32 r32 0x00000004
+    mstbe r32 r1
+    raddi r32 r32 0x00000004
+    mstbe r32 r2
+    raddi r32 r32 0x00000004
+    mstbe r32 r3
+    raddi r32 r32 0x00000004
+    mstbe r32 r4
+    raddi r32 r32 0x00000004
+    mstbe r32 r5
+    raddi r32 r32 0x00000004
+    mstbe r32 r6
+    raddi r32 r32 0x00000004
+    mstbe r32 r7
+    rset r40 0x00000000
+    rset r41 0x00000020
+    mpush r40 r41
+    output
+    halt

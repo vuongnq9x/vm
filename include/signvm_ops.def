@@ -1,0 +1,101 @@
+/* signvm_ops.def - single source of truth for opcode mnemonics and operand
+ * signatures. Include this with an OP(enum, "mnemonic", "sig") macro defined;
+ * the enum value comes straight from sv_opcode (signvm.h) so the table can
+ * never drift from the enum.
+ *
+ * Operand signature: one char per inline operand, in encoding order. Widths
+ * are fixed except 'm'. The assembler, disassembler and hardening codec all
+ * derive operand layout from these strings (see src/opmeta.c).
+ *
+ *   r  u8   register index
+ *   b  u8   small immediate (rotate/shift count, input index)
+ *   h  u16  constant-pool index
+ *   a  u16  code address (jump target / loop label)
+ *   w  u32  immediate (rset/raddi value, substr offset/length)
+ *   q  u64  immediate (rset64 value)
+ *   m  u16 length followed by that many literal bytes (push_imm only)
+ */
+
+/* ---- stack core ---- */
+OP(OP_HALT,        "halt",        "")
+OP(OP_PUSH_CONST,  "push_const",  "h")
+OP(OP_PUSH_INPUT,  "push_input",  "b")
+OP(OP_PUSH_IMM,    "push_imm",    "m")
+OP(OP_DUP,         "dup",         "")
+OP(OP_SWAP,        "swap",        "")
+OP(OP_DROP,        "drop",        "")
+OP(OP_CONCAT,      "concat",      "")
+
+/* ---- hashes ---- */
+OP(OP_MD5,         "md5",         "")
+OP(OP_SHA256,      "sha256",      "")
+OP(OP_SHA512,      "sha512",      "")
+OP(OP_SHA1,        "sha1",        "")
+
+/* ---- hmac ---- */
+OP(OP_HMAC_SHA256, "hmac_sha256", "")
+OP(OP_HMAC_MD5,    "hmac_md5",    "")
+OP(OP_HMAC_SHA1,   "hmac_sha1",   "")
+
+/* ---- ed25519 ---- */
+OP(OP_ED25519_SIGN,"ed25519_sign","")
+OP(OP_ED25519_PUB, "ed25519_pub", "")
+
+/* ---- codecs ---- */
+OP(OP_BASE64,      "base64",      "")
+OP(OP_BASE64URL,   "base64url",   "")
+OP(OP_BASE64DEC,   "base64dec",   "")
+OP(OP_HEX,         "hex",         "")
+OP(OP_HEXDEC,      "hexdec",      "")
+OP(OP_URLENC,      "urlenc",      "")
+OP(OP_URLDEC,      "urldec",      "")
+
+/* ---- buffer ops ---- */
+OP(OP_SUBSTR,      "substr",      "ww")
+OP(OP_LEN,         "len",         "")
+OP(OP_CRC32,       "crc32",       "")
+
+/* ---- compare / control flow ---- */
+OP(OP_EQ,          "eq",          "")
+OP(OP_JMP,         "jmp",         "a")
+OP(OP_JZ,          "jz",          "a")
+OP(OP_OUTPUT,      "output",      "")
+
+/* ---- aes ---- */
+OP(OP_AES_CBC_ENC, "aes_cbc_enc", "")
+OP(OP_AES_CBC_DEC, "aes_cbc_dec", "")
+
+/* ---- word/register sub-layer (0x90+) ---- */
+OP(OP_RSET,        "rset",        "rw")
+OP(OP_RMOV,        "rmov",        "rr")
+OP(OP_RADD,        "radd",        "rrr")
+OP(OP_RXOR,        "rxor",        "rrr")
+OP(OP_RAND,        "rand",        "rrr")
+OP(OP_ROR,         "ror",         "rrr")
+OP(OP_RNOT,        "rnot",        "rr")
+OP(OP_RROTR,       "rrotr",       "rrb")
+OP(OP_RSHR,        "rshr",        "rrb")
+OP(OP_RADDI,       "raddi",       "rrw")
+OP(OP_MLOAD,       "mload",       "r")
+OP(OP_MLDBE,       "mldbe",       "rr")
+OP(OP_MSTBE,       "mstbe",       "rr")
+OP(OP_MPUSH,       "mpush",       "rr")
+OP(OP_PAD64BE,     "pad64be",     "r")
+OP(OP_RJLT,        "rjlt",        "rra")
+OP(OP_MLDLE,       "mldle",       "rr")
+OP(OP_MSTLE,       "mstle",       "rr")
+OP(OP_PAD64LE,     "pad64le",     "r")
+
+/* ---- 64-bit register family (0xB0+); 'q' = u64 immediate ---- */
+OP(OP_RSET64,      "rset64",      "rq")
+OP(OP_RMOV64,      "rmov64",      "rr")
+OP(OP_RADD64,      "radd64",      "rrr")
+OP(OP_RXOR64,      "rxor64",      "rrr")
+OP(OP_RAND64,      "rand64",      "rrr")
+OP(OP_ROR64,       "ror64",       "rrr")
+OP(OP_RNOT64,      "rnot64",      "rr")
+OP(OP_RROTR64,     "rrotr64",     "rrb")
+OP(OP_RSHR64,      "rshr64",      "rrb")
+OP(OP_MLDBE64,     "mldbe64",     "rr")
+OP(OP_MSTBE64,     "mstbe64",     "rr")
+OP(OP_PAD128BE,    "pad128be",    "r")
