@@ -5,6 +5,8 @@
 #include "crypto/crypto.h"
 #include "../tools/vsha256_emit.h"
 #include "../tools/vsha512_emit.h"
+#include "../tools/vsha1_emit.h"
+#include "../tools/vmd5_emit.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -117,6 +119,54 @@ static void vsha512_kat(const char *name, const uint8_t *bc, size_t bclen,
     if (memcmp(out[0].data, want, 64) != 0) { printf("FAIL %s: digest mismatch\n", name); fails++; }
     else printf("ok   %s\n", name);
     sv_bytes_free_all(out, nout);
+}
+
+/* generic virtualized-hash KAT: compare program output to a native digest */
+static void vhash_kat(const char *name, const uint8_t *bc, size_t bclen,
+                      const uint8_t *msg, size_t mlen,
+                      void (*native)(const uint8_t*, size_t, uint8_t*), size_t dlen) {
+    signvm_program *p = signvm_load(bc, bclen, g_err, sizeof g_err);
+    if (!p) { printf("FAIL %s: load %s\n", name, g_err); fails++; return; }
+    sv_bytes in = { (uint8_t *)msg, mlen };
+    sv_bytes out[4]; size_t nout = 0;
+    int rc = signvm_run(p, &in, 1, NULL, out, 4, &nout, g_err, sizeof g_err);
+    signvm_free(p);
+    if (rc != SV_OK || nout != 1 || out[0].len != dlen) {
+        printf("FAIL %s: rc=%s nout=%zu\n", name, signvm_strerror(rc), nout);
+        sv_bytes_free_all(out, nout); fails++; return;
+    }
+    uint8_t want[64]; native(msg, mlen, want);
+    if (memcmp(out[0].data, want, dlen) != 0) { printf("FAIL %s: digest mismatch\n", name); fails++; }
+    else printf("ok   %s\n", name);
+    sv_bytes_free_all(out, nout);
+}
+
+/* build container, run KATs over edge-case sizes, and round-trip the program */
+static void virtual_hash_suite(const char *tag, size_t (*emit)(uint8_t*),
+                               void (*native)(const uint8_t*, size_t, uint8_t*), size_t dlen) {
+    static uint8_t code[1 << 17];
+    size_t n = emit(code);
+    uint8_t *bc; size_t bclen;
+    if (wrap_container(code, n, &bc, &bclen) != 0) { printf("FAIL %s: oom\n", tag); fails++; return; }
+    char big[200]; for (size_t i = 0; i < sizeof big; i++) big[i] = (char)('a' + i % 26);
+    char name[64];
+    size_t sizes[] = {0, 3, 55, 56, 64, 200};
+    for (size_t i = 0; i < 6; i++) {
+        snprintf(name, sizeof name, "%s(%zu)", tag, sizes[i]);
+        vhash_kat(name, bc, bclen, (const uint8_t *)big, sizes[i], native, dlen);
+    }
+    char *txt; size_t tl;
+    if (signvm_disasm_text(bc, bclen, &txt, &tl, g_err, sizeof g_err) == 0) {
+        uint8_t *bc2; size_t bl2;
+        int ra = signvm_assemble(txt, tl, &bc2, &bl2, g_err, sizeof g_err);
+        int ok = (ra == 0 && bl2 == bclen && memcmp(bc, bc2, bclen) == 0);
+        snprintf(name, sizeof name, "%s asm<->disasm round-trip", tag);
+        printf("%s   %s\n", ok ? "ok  " : "FAIL", name);
+        if (!ok) fails++;
+        if (ra == 0) free(bc2);
+        free(txt);
+    } else { printf("FAIL %s disasm: %s\n", tag, g_err); fails++; }
+    free(bc);
 }
 
 /* assemble src -> disassemble -> reassemble, asserting identical bytecode.
@@ -284,6 +334,11 @@ int main(void) {
             free(bc);
         }
     }
+
+    /* --- virtualized SHA-1 (32-bit ISA, rotl via rrotr) and MD5 (little-endian
+     *     ISA: mldle/mstle/pad64le). 64-byte block -> padding boundary at 56. --- */
+    virtual_hash_suite("vsha1", emit_sha1, sha1, 20);
+    virtual_hash_suite("vmd5",  emit_md5,  md5,  16);
 
     /* --- tooling contract: disasm<->asm round-trips, incl. long operands that
      *     a fixed-size formatter would silently truncate (>160 chars/line) --- */

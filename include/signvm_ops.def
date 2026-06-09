@@ -81,6 +81,9 @@ OP(OP_MSTBE,       "mstbe",       "rr")
 OP(OP_MPUSH,       "mpush",       "rr")
 OP(OP_PAD64BE,     "pad64be",     "r")
 OP(OP_RJLT,        "rjlt",        "rra")
+OP(OP_MLDLE,       "mldle",       "rr")
+OP(OP_MSTLE,       "mstle",       "rr")
+OP(OP_PAD64LE,     "pad64le",     "r")
 
 /* ---- 64-bit register family (0xB0+); 'q' = u64 immediate ---- */
 OP(OP_RSET64,      "rset64",      "rq")

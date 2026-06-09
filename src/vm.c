@@ -518,6 +518,33 @@ int signvm_run(const signvm_program *p,
             R[lr] = (uint32_t)total;
             break;
         }
+        case OP_MLDLE: {
+            NEED(2); uint8_t d=code[pc], orr=code[pc+1]; pc+=2;
+            size_t off = R[orr];
+            if (!mem || off > mem_cap || mem_cap - off < 4) { status = SV_ERR_BOUNDS; goto done; }
+            R[d] = (uint32_t)mem[off] | ((uint32_t)mem[off+1]<<8) | ((uint32_t)mem[off+2]<<16) | ((uint32_t)mem[off+3]<<24);
+            break;
+        }
+        case OP_MSTLE: {
+            NEED(2); uint8_t orr=code[pc], s=code[pc+1]; pc+=2;
+            size_t off = R[orr];
+            if (!mem || off > mem_cap || mem_cap - off < 4) { status = SV_ERR_BOUNDS; goto done; }
+            mem[off]=(uint8_t)R[s]; mem[off+1]=(uint8_t)(R[s]>>8);
+            mem[off+2]=(uint8_t)(R[s]>>16); mem[off+3]=(uint8_t)(R[s]>>24);
+            break;
+        }
+        case OP_PAD64LE: {
+            NEED(1); uint8_t lr = code[pc++];
+            size_t L = R[lr];
+            uint64_t bits = (uint64_t)L * 8;
+            uint64_t total = (((uint64_t)L + 8) / 64 + 1) * 64;   /* room for 0x80 + len; no overflow */
+            if (!mem || total > mem_cap || total > 0xffffffffu) { status = SV_ERR_BOUNDS; goto done; }
+            mem[L] = 0x80;
+            for (size_t i = L + 1; i < total - 8; i++) mem[i] = 0;
+            for (int i = 0; i < 8; i++) mem[total - 8 + i] = (uint8_t)(bits >> (8*i));   /* little-endian length */
+            R[lr] = (uint32_t)total;
+            break;
+        }
         case OP_RJLT: {
             NEED(4); uint8_t ar=code[pc], br=code[pc+1]; uint16_t addr=rd16(code+pc+2); pc+=4;
             if (R[ar] < R[br]) { if (addr >= clen) { status = SV_ERR_BOUNDS; goto done; } pc = addr; }

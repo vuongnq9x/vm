@@ -146,6 +146,12 @@ native opcode.
 # ddaf35a193617abacc417349ae20413112e6fa4e89a97ea20a9eeee64b55d39a...
 ```
 
+**Little-endian + more hashes.** `mldle`/`mstle`/`pad64le` mirror the big-endian
+memory ops for little-endian primitives. SHA-1 and MD5 ship as examples too
+([examples/sha1.svm](examples/sha1.svm), [examples/md5.svm](examples/md5.svm)):
+SHA-1 reuses the 32-bit ISA (rotate-left is emitted as `rrotr(x, 32-n)`), while
+MD5 uses the little-endian ops.
+
 ### Bytecode container format (all integers big-endian)
 
 ```
@@ -240,10 +246,12 @@ cmake --build build-android        # -> build-android/libsignvm.so
   alongside the stack so primitives can be virtualized as bytecode rather than
   recognizable native calls — the direction production VMs like Pitaya take. The
   assembler, disassembler and hardening codec all cover it; SHA-256 and SHA-512
-  ship as worked examples ([examples/sha256.svm](examples/sha256.svm),
-  [examples/sha512.svm](examples/sha512.svm)), the latter using the 64-bit
-  register family. See *Virtualizing a primitive* above. Next steps: porting
-  MD5/SHA-1 (MD5 needs little-endian load/store) and composing HMAC the same way.
+  ship as worked examples, joined by SHA-1 and MD5
+  ([examples/sha256.svm](examples/sha256.svm),
+  [examples/sha512.svm](examples/sha512.svm),
+  [examples/sha1.svm](examples/sha1.svm), [examples/md5.svm](examples/md5.svm)) —
+  spanning the 32-bit, 64-bit and little-endian layers. See *Virtualizing a
+  primitive* above. Next step: composing HMAC over a virtualized hash.
 * **Per-handler dispatch / threaded code.** Replacing the `switch` with a
   key-shuffled function-pointer table (and optionally encrypting each handler's
   body, decrypting just-in-time) raises the cost of static analysis further.

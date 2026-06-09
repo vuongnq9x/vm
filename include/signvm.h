@@ -112,6 +112,11 @@ typedef enum {
     OP_PAD64BE      = 0xA4, /* lenReg:u8     MD-pad MEM to 64B mult; update len */
     OP_RJLT         = 0xA5, /* a, b, u16     if R[a] < R[b] jump to addr        */
 
+    /* little-endian memory ops (MD5 reads message words + length little-endian) */
+    OP_MLDLE        = 0xA6, /* d:u8, offReg  R[d] = le32(MEM[R[offReg]])         */
+    OP_MSTLE        = 0xA7, /* offReg, s:u8  le32 store R[s] -> MEM[R[offReg]]   */
+    OP_PAD64LE      = 0xA8, /* lenReg:u8     MD-pad MEM to 64B mult, LE length   */
+
     /* ---- 64-bit register family (0xB0+) ----
      * A second bank of 256 64-bit registers R64[] for primitives on 64-bit
      * words (SHA-512, custom 64-bit schemes). It shares MEM[] with the 32-bit
