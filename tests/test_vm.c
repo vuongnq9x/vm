@@ -394,6 +394,23 @@ int main(void) {
         "rshr64 r3 r1 64\nmstbe64 r2 r3\nrset r4 8\nmpush r2 r4\noutput\n",
         NULL, 0, "0000000000000000");
 
+    /* little-endian memory ops (mldle/mstle/pad64le): MEM bytes 01 02 03 04 read
+     * little-endian = 0x04030201; storing big-endian then shows that value. */
+    expect_hex("mldle reads little-endian",
+        "push_imm hex:01020304\nmload r9\nrset r2 0\nmldle r1 r2\n"
+        "rset r3 0\nmstbe r3 r1\nrset r4 4\nmpush r3 r4\noutput\n",
+        NULL, 0, "04030201");
+    expect_hex("mstle writes little-endian",
+        "push_imm hex:00000000\nmload r9\nrset r1 0x01020304\nrset r2 0\nmstle r2 r1\n"
+        "rset r4 4\nmpush r2 r4\noutput\n",
+        NULL, 0, "04030201");
+    {
+        sv_bytes abc = B("abc");   /* 3 bytes -> 24 bits; pad64le writes length LE at offset 56 */
+        expect_hex("pad64le little-endian length",
+            "push_input 0\nmload r1\npad64le r1\nrset r2 56\nrset r3 8\nmpush r2 r3\noutput\n",
+            &abc, 1, "1800000000000000");
+    }
+
     /* --- compare + branches --- */
     expect_hex("eq true",  "push_imm str:x\npush_imm str:x\neq\noutput\n", NULL, 0, "01");
     expect_hex("eq false", "push_imm str:x\npush_imm str:y\neq\noutput\n", NULL, 0, "00");

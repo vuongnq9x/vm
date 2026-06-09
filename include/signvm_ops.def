@@ -12,6 +12,7 @@
  *   h  u16  constant-pool index
  *   a  u16  code address (jump target / loop label)
  *   w  u32  immediate (rset/raddi value, substr offset/length)
+ *   q  u64  immediate (rset64 value)
  *   m  u16 length followed by that many literal bytes (push_imm only)
  */
 

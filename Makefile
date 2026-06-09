@@ -12,7 +12,7 @@ LIB_OBJ := $(patsubst %.c,$(BUILD)/%.o,$(LIB_SRC))
 
 GENS := $(BUILD)/gen_sha256 $(BUILD)/gen_sha512 $(BUILD)/gen_sha1 $(BUILD)/gen_md5
 
-.PHONY: all clean test examples tools
+.PHONY: all clean test examples tools verify-examples
 all: $(BUILD)/signvm
 
 $(BUILD)/%.o: %.c
@@ -45,8 +45,33 @@ tools: $(BUILD)/signvm $(GENS)
 $(BUILD)/gen_%: tools/gen_%.c $(BUILD)/libsignvm.a
 	$(CC) $(CFLAGS) $(CPPFLAGS) $(DEPFLAGS) $< -L$(BUILD) -lsignvm -o $@
 
+# end-to-end check of the shipped examples + generators:
+#   every example: assemble, then disasm|asm must reproduce the same bytes;
+#   each virtualized hash: gen_* output == runasm(example) == hardened keyed run.
+verify-examples: $(BUILD)/signvm $(GENS)
+	@set -e; key=00112233445566778899aabbccddeeff; \
+	for f in examples/*.svm; do \
+	  $(BUILD)/signvm asm $$f -o $$f.tmpb >/dev/null 2>&1; \
+	  $(BUILD)/signvm disasm $$f.tmpb 2>/dev/null > $$f.tmps; \
+	  $(BUILD)/signvm asm $$f.tmps -o $$f.tmpr >/dev/null 2>&1; \
+	  if cmp -s $$f.tmpb $$f.tmpr; then echo "ok   round-trip $$f"; \
+	  else echo "FAIL round-trip $$f"; rm -f $$f.tmp*; exit 1; fi; \
+	  rm -f $$f.tmp*; \
+	done; \
+	for g in sha256 sha512 sha1 md5; do \
+	  $(BUILD)/gen_$$g /tmp/_ve.svmb >/dev/null 2>&1; \
+	  a=`$(BUILD)/signvm run /tmp/_ve.svmb --str abc --out hex`; \
+	  b=`$(BUILD)/signvm runasm examples/$$g.svm --str abc --out hex`; \
+	  $(BUILD)/signvm asm examples/$$g.svm -o /tmp/_vp.svmb --key $$key >/dev/null 2>&1; \
+	  p=`$(BUILD)/signvm run /tmp/_vp.svmb --key $$key --str abc --out hex`; \
+	  if [ "$$a" = "$$b" ] && [ "$$b" = "$$p" ]; then echo "ok   $$g gen==example==hardened ($$a)"; \
+	  else echo "FAIL $$g mismatch a=$$a b=$$b p=$$p"; rm -f /tmp/_ve.svmb /tmp/_vp.svmb; exit 1; fi; \
+	  rm -f /tmp/_ve.svmb /tmp/_vp.svmb; \
+	done; \
+	echo "verify-examples: all good"
+
 clean:
-	rm -rf $(BUILD) examples/*.svmb
+	rm -rf $(BUILD) examples/*.svmb examples/*.tmp*
 
 # header/.def auto-dependencies (no-op until the .d sidecars exist)
 -include $(LIB_OBJ:.o=.d)
