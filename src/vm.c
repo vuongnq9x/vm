@@ -471,8 +471,12 @@ int signvm_run(const signvm_program *p,
         case OP_MLOAD: {
             NEED(1); uint8_t lr = code[pc++];
             POP(a);
+            /* the register memory layer addresses MEM with 32-bit offsets, so a
+             * buffer longer than 4 GiB cannot be represented; reject it rather
+             * than truncate R[lr]. */
+            if (a.len > 0xffffffffu) { free(a.data); a.data=NULL; status = SV_ERR_LIMIT; goto done; }
             free(mem);
-            mem_cap = a.len + 256;            /* slack for padding + digest store */
+            mem_cap = (size_t)a.len + 256;    /* slack for padding + digest store; a.len<=2^32-1 so no overflow */
             mem = (uint8_t *)calloc(mem_cap, 1);
             if (!mem) { free(a.data); a.data=NULL; status = SV_ERR_OOM; goto done; }
             if (a.len) memcpy(mem, a.data, a.len);
@@ -483,14 +487,14 @@ int signvm_run(const signvm_program *p,
         case OP_MLDBE: {
             NEED(2); uint8_t d=code[pc], orr=code[pc+1]; pc+=2;
             size_t off = R[orr];
-            if (!mem || off + 4 > mem_cap) { status = SV_ERR_BOUNDS; goto done; }
+            if (!mem || off > mem_cap || mem_cap - off < 4) { status = SV_ERR_BOUNDS; goto done; }
             R[d] = ((uint32_t)mem[off]<<24)|((uint32_t)mem[off+1]<<16)|((uint32_t)mem[off+2]<<8)|mem[off+3];
             break;
         }
         case OP_MSTBE: {
             NEED(2); uint8_t orr=code[pc], s=code[pc+1]; pc+=2;
             size_t off = R[orr];
-            if (!mem || off + 4 > mem_cap) { status = SV_ERR_BOUNDS; goto done; }
+            if (!mem || off > mem_cap || mem_cap - off < 4) { status = SV_ERR_BOUNDS; goto done; }
             mem[off]=(uint8_t)(R[s]>>24); mem[off+1]=(uint8_t)(R[s]>>16);
             mem[off+2]=(uint8_t)(R[s]>>8); mem[off+3]=(uint8_t)R[s];
             break;
@@ -498,7 +502,7 @@ int signvm_run(const signvm_program *p,
         case OP_MPUSH: {
             NEED(2); uint8_t orr=code[pc], lr=code[pc+1]; pc+=2;
             size_t off = R[orr], len = R[lr];
-            if (!mem || off + len > mem_cap) { status = SV_ERR_BOUNDS; goto done; }
+            if (!mem || off > mem_cap || mem_cap - off < len) { status = SV_ERR_BOUNDS; goto done; }
             PUSHC(mem + off, len);
             break;
         }
@@ -506,8 +510,8 @@ int signvm_run(const signvm_program *p,
             NEED(1); uint8_t lr = code[pc++];
             size_t L = R[lr];
             uint64_t bits = (uint64_t)L * 8;
-            size_t total = ((L + 8) / 64 + 1) * 64;   /* room for 0x80 + len */
-            if (!mem || total > mem_cap) { status = SV_ERR_BOUNDS; goto done; }
+            uint64_t total = (((uint64_t)L + 8) / 64 + 1) * 64;   /* room for 0x80 + len; no overflow */
+            if (!mem || total > mem_cap || total > 0xffffffffu) { status = SV_ERR_BOUNDS; goto done; }
             mem[L] = 0x80;
             for (size_t i = L + 1; i < total - 8; i++) mem[i] = 0;
             for (int i = 0; i < 8; i++) mem[total - 8 + i] = (uint8_t)(bits >> (56 - 8*i));
@@ -536,14 +540,14 @@ int signvm_run(const signvm_program *p,
         case OP_MLDBE64: {
             NEED(2); uint8_t d=code[pc], orr=code[pc+1]; pc+=2;
             size_t off = R[orr];
-            if (!mem || off + 8 > mem_cap) { status = SV_ERR_BOUNDS; goto done; }
+            if (!mem || off > mem_cap || mem_cap - off < 8) { status = SV_ERR_BOUNDS; goto done; }
             R64[d] = rd64(mem + off);
             break;
         }
         case OP_MSTBE64: {
             NEED(2); uint8_t orr=code[pc], s=code[pc+1]; pc+=2;
             size_t off = R[orr];
-            if (!mem || off + 8 > mem_cap) { status = SV_ERR_BOUNDS; goto done; }
+            if (!mem || off > mem_cap || mem_cap - off < 8) { status = SV_ERR_BOUNDS; goto done; }
             for (int i = 0; i < 8; i++) mem[off+i] = (uint8_t)(R64[s] >> (56 - 8*i));
             break;
         }
@@ -551,8 +555,8 @@ int signvm_run(const signvm_program *p,
             NEED(1); uint8_t lr = code[pc++];
             size_t L = R[lr];
             uint64_t bits = (uint64_t)L * 8;                 /* high 64 bits are 0 for any real input */
-            size_t total = ((L + 16) / 128 + 1) * 128;       /* room for 0x80 + 128-bit len */
-            if (!mem || total > mem_cap) { status = SV_ERR_BOUNDS; goto done; }
+            uint64_t total = (((uint64_t)L + 16) / 128 + 1) * 128;   /* room for 0x80 + 128-bit len; no overflow */
+            if (!mem || total > mem_cap || total > 0xffffffffu) { status = SV_ERR_BOUNDS; goto done; }
             mem[L] = 0x80;
             for (size_t i = L + 1; i < total - 16; i++) mem[i] = 0;
             for (int i = 0; i < 8; i++) mem[total - 16 + i] = 0;               /* length high 64 bits */

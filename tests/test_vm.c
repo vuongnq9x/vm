@@ -309,6 +309,35 @@ int main(void) {
     expect_asm_fail("reject rset rfoo 1",   "rset rfoo 1\n");
     expect_asm_fail("reject rset r1 -1",    "rset r1 -1\n");
     expect_asm_fail("reject rrotr r1 r2 ,", "rrotr r1 r2 ,\n");
+    expect_asm_fail("reject rset64 >2^64 hex", "rset64 r1 0x10000000000000000\n");
+    expect_asm_fail("reject rset64 >2^64 dec", "rset64 r1 18446744073709551616\n");
+
+    /* 64-bit register ISA: store/load round-trip + rotate/shift edges. Each
+     * loads an 8-byte MEM scratch, then stores a register big-endian and pushes
+     * it back, so the output hex is the register value. */
+    expect_hex("r64 store/push",
+        "push_imm hex:0000000000000000\nmload r9\nrset r2 0\n"
+        "rset64 r1 0x0102030405060708\nmstbe64 r2 r1\nrset r4 8\nmpush r2 r4\noutput\n",
+        NULL, 0, "0102030405060708");
+    expect_hex("rset64 full-width imm",
+        "push_imm hex:0000000000000000\nmload r9\nrset r2 0\n"
+        "rset64 r1 0xffffffffffffffff\nmstbe64 r2 r1\nrset r4 8\nmpush r2 r4\noutput\n",
+        NULL, 0, "ffffffffffffffff");
+    {
+        sv_bytes in8 = B("\x01\x02\x03\x04\x05\x06\x07\x08");   /* no NULs in 01..08 */
+        expect_hex("mldbe64 load + rrotr64 8",
+            "push_input 0\nmload r9\nrset r2 0\nmldbe64 r1 r2\n"
+            "rrotr64 r3 r1 8\nmstbe64 r2 r3\nrset r4 8\nmpush r2 r4\noutput\n",
+            &in8, 1, "0801020304050607");
+    }
+    expect_hex("rrotr64 64 masks to identity",
+        "push_imm hex:0000000000000000\nmload r9\nrset r2 0\nrset64 r1 0x0102030405060708\n"
+        "rrotr64 r3 r1 64\nmstbe64 r2 r3\nrset r4 8\nmpush r2 r4\noutput\n",
+        NULL, 0, "0102030405060708");
+    expect_hex("rshr64 64 -> zero",
+        "push_imm hex:0000000000000000\nmload r9\nrset r2 0\nrset64 r1 0xffffffffffffffff\n"
+        "rshr64 r3 r1 64\nmstbe64 r2 r3\nrset r4 8\nmpush r2 r4\noutput\n",
+        NULL, 0, "0000000000000000");
 
     /* --- compare + branches --- */
     expect_hex("eq true",  "push_imm str:x\npush_imm str:x\neq\noutput\n", NULL, 0, "01");

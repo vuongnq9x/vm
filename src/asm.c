@@ -3,6 +3,7 @@
 #include "signvm.h"
 #include "signvm_internal.h"
 #include "crypto/crypto.h"
+#include <errno.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -209,8 +210,10 @@ static int parse_uimm(asm_ctx *c, char **rest, uint32_t max, uint32_t *out) {
     if (!t) return fail(c, "missing immediate operand");
     strip_comma(t);
     if (t[0] == '-') return fail(c, "negative immediate '%s'", t);
+    errno = 0;
     char *end; unsigned long v = strtoul(t, &end, 0);
-    if (end == t || *end || v > max) return fail(c, "bad immediate '%s'", t);
+    if (end == t || *end) return fail(c, "bad immediate '%s'", t);
+    if (errno == ERANGE || v > max) return fail(c, "immediate out of range '%s'", t);
     *out = (uint32_t)v;
     return 0;
 }
@@ -221,8 +224,10 @@ static int parse_uimm64(asm_ctx *c, char **rest, uint64_t *out) {
     if (!t) return fail(c, "missing immediate operand");
     strip_comma(t);
     if (t[0] == '-') return fail(c, "negative immediate '%s'", t);
+    errno = 0;
     char *end; unsigned long long v = strtoull(t, &end, 0);
     if (end == t || *end) return fail(c, "bad immediate '%s'", t);
+    if (errno == ERANGE) return fail(c, "immediate out of range '%s'", t);
     *out = (uint64_t)v;
     return 0;
 }
