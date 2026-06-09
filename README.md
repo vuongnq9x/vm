@@ -152,6 +152,20 @@ memory ops for little-endian primitives. SHA-1 and MD5 ship as examples too
 SHA-1 reuses the 32-bit ISA (rotate-left is emitted as `rrotr(x, 32-n)`), while
 MD5 uses the little-endian ops.
 
+**Composition (HMAC).** A primitive can be built from other virtualized
+primitives with no native call.
+[examples/hmac_sha256.svm](examples/hmac_sha256.svm) is
+`HMAC-SHA256(msg=input[0], key=input[1])`: it derives `K0`, builds the ipad/opad
+key blocks with word-wise XOR in `MEM`, stages them on the value stack, and
+inlines the virtualized SHA-256 twice (a third time, behind an `rjlt` branch,
+for keys longer than the block).
+
+```sh
+./build/signvm runasm examples/hmac_sha256.svm \
+    --str "The quick brown fox jumps over the lazy dog" --str key --out hex
+# f7bc83f430538424b13298e6aa6fb143ef4d59a14946175997479dbc2d1a3cd8
+```
+
 ### Bytecode container format (all integers big-endian)
 
 ```
@@ -250,8 +264,11 @@ cmake --build build-android        # -> build-android/libsignvm.so
   ([examples/sha256.svm](examples/sha256.svm),
   [examples/sha512.svm](examples/sha512.svm),
   [examples/sha1.svm](examples/sha1.svm), [examples/md5.svm](examples/md5.svm)) —
-  spanning the 32-bit, 64-bit and little-endian layers. See *Virtualizing a
-  primitive* above. Next step: composing HMAC over a virtualized hash.
+  spanning the 32-bit, 64-bit and little-endian layers — and HMAC-SHA256
+  ([examples/hmac_sha256.svm](examples/hmac_sha256.svm)) composes the SHA-256
+  fragment twice with no native call. See *Virtualizing a primitive* above. AES
+  and Ed25519 remain native (byte-table lookups / 255-bit field arithmetic put
+  them out of scope here).
 * **Per-handler dispatch / threaded code.** Replacing the `switch` with a
   key-shuffled function-pointer table (and optionally encrypting each handler's
   body, decrypting just-in-time) raises the cost of static analysis further.

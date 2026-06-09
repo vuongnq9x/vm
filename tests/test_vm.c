@@ -7,6 +7,7 @@
 #include "../tools/vsha512_emit.h"
 #include "../tools/vsha1_emit.h"
 #include "../tools/vmd5_emit.h"
+#include "../tools/vhmac_emit.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -197,6 +198,25 @@ static void expect_asm_fail(const char *name, const char *src) {
     else { printf("FAIL %s: assembled but should be rejected\n", name); free(bc); fails++; }
 }
 
+/* HMAC-SHA256 KAT: virtualized program (input[0]=msg, input[1]=key) vs native */
+static void vhmac_kat(const char *name, const uint8_t *bc, size_t bclen,
+                      const uint8_t *key, size_t klen, const uint8_t *msg, size_t mlen) {
+    signvm_program *p = signvm_load(bc, bclen, g_err, sizeof g_err);
+    if (!p) { printf("FAIL %s: load %s\n", name, g_err); fails++; return; }
+    sv_bytes in[2] = { { (uint8_t *)msg, mlen }, { (uint8_t *)key, klen } };
+    sv_bytes out[4]; size_t nout = 0;
+    int rc = signvm_run(p, in, 2, NULL, out, 4, &nout, g_err, sizeof g_err);
+    signvm_free(p);
+    if (rc != SV_OK || nout != 1 || out[0].len != 32) {
+        printf("FAIL %s: rc=%s nout=%zu\n", name, signvm_strerror(rc), nout);
+        sv_bytes_free_all(out, nout); fails++; return;
+    }
+    uint8_t want[32]; hmac_sha256(key, klen, msg, mlen, want);
+    if (memcmp(out[0].data, want, 32) != 0) { printf("FAIL %s: mac mismatch\n", name); fails++; }
+    else printf("ok   %s\n", name);
+    sv_bytes_free_all(out, nout);
+}
+
 int main(void) {
     /* --- hashes & encodings via VM --- */
     expect_hex("md5 via const", ".const M str:abc\npush_const M\nmd5\noutput\n",
@@ -339,6 +359,36 @@ int main(void) {
      *     ISA: mldle/mstle/pad64le). 64-byte block -> padding boundary at 56. --- */
     virtual_hash_suite("vsha1", emit_sha1, sha1, 20);
     virtual_hash_suite("vmd5",  emit_md5,  md5,  16);
+
+    /* --- virtualized HMAC-SHA256: composes the inlined SHA-256 twice (no native
+     *     hmac/sha256 op). Covers short key, key==block, key>block, empty, long msg. --- */
+    {
+        static uint8_t code[1 << 17];
+        size_t cn = emit_hmac_sha256(code);
+        uint8_t *bc; size_t bclen;
+        if (wrap_container(code, cn, &bc, &bclen) != 0) { printf("FAIL vhmac: oom\n"); fails++; }
+        else {
+            char big[200]; for (size_t i = 0; i < sizeof big; i++) big[i] = (char)('A' + i % 26);
+            vhmac_kat("vhmac(key, fox)", bc, bclen, (const uint8_t *)"key", 3,
+                      (const uint8_t *)"The quick brown fox jumps over the lazy dog", 43);
+            vhmac_kat("vhmac(empty key+msg)", bc, bclen, (const uint8_t *)"", 0, (const uint8_t *)"", 0);
+            vhmac_kat("vhmac(short key)",     bc, bclen, (const uint8_t *)"abc", 3, (const uint8_t *)"hello", 5);
+            vhmac_kat("vhmac(key==block 64)", bc, bclen, (const uint8_t *)big, 64, (const uint8_t *)"msg", 3);
+            vhmac_kat("vhmac(key>block 100)", bc, bclen, (const uint8_t *)big, 100, (const uint8_t *)"data", 4);
+            vhmac_kat("vhmac(long msg 200)",  bc, bclen, (const uint8_t *)"k", 1, (const uint8_t *)big, 200);
+            char *txt; size_t tl;
+            if (signvm_disasm_text(bc, bclen, &txt, &tl, g_err, sizeof g_err) == 0) {
+                uint8_t *bc2; size_t bl2;
+                int ra = signvm_assemble(txt, tl, &bc2, &bl2, g_err, sizeof g_err);
+                int ok = (ra == 0 && bl2 == bclen && memcmp(bc, bc2, bclen) == 0);
+                printf("%s   vhmac asm<->disasm round-trip\n", ok ? "ok  " : "FAIL");
+                if (!ok) { fails++; if (ra != 0) printf("     assemble error: %s\n", g_err); }
+                if (ra == 0) free(bc2);
+                free(txt);
+            } else { printf("FAIL vhmac disasm: %s\n", g_err); fails++; }
+            free(bc);
+        }
+    }
 
     /* --- tooling contract: disasm<->asm round-trips, incl. long operands that
      *     a fixed-size formatter would silently truncate (>160 chars/line) --- */

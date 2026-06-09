@@ -10,7 +10,7 @@ CORE    := src/vm.c src/asm.c src/protect.c src/opmeta.c src/disasm.c
 LIB_SRC := $(CRYPTO) $(CORE)
 LIB_OBJ := $(patsubst %.c,$(BUILD)/%.o,$(LIB_SRC))
 
-GENS := $(BUILD)/gen_sha256 $(BUILD)/gen_sha512 $(BUILD)/gen_sha1 $(BUILD)/gen_md5
+GENS := $(BUILD)/gen_sha256 $(BUILD)/gen_sha512 $(BUILD)/gen_sha1 $(BUILD)/gen_md5 $(BUILD)/gen_hmac_sha256
 
 .PHONY: all clean test examples tools verify-examples
 all: $(BUILD)/signvm
@@ -68,6 +68,14 @@ verify-examples: $(BUILD)/signvm $(GENS)
 	  else echo "FAIL $$g mismatch a=$$a b=$$b p=$$p"; rm -f /tmp/_ve.svmb /tmp/_vp.svmb; exit 1; fi; \
 	  rm -f /tmp/_ve.svmb /tmp/_vp.svmb; \
 	done; \
+	$(BUILD)/gen_hmac_sha256 /tmp/_ve.svmb >/dev/null 2>&1; \
+	a=`$(BUILD)/signvm run /tmp/_ve.svmb --str message --str secret --out hex`; \
+	b=`$(BUILD)/signvm runasm examples/hmac_sha256.svm --str message --str secret --out hex`; \
+	$(BUILD)/signvm asm examples/hmac_sha256.svm -o /tmp/_vp.svmb --key $$key >/dev/null 2>&1; \
+	p=`$(BUILD)/signvm run /tmp/_vp.svmb --key $$key --str message --str secret --out hex`; \
+	if [ "$$a" = "$$b" ] && [ "$$b" = "$$p" ]; then echo "ok   hmac_sha256 gen==example==hardened ($$a)"; \
+	else echo "FAIL hmac_sha256 mismatch a=$$a b=$$b p=$$p"; rm -f /tmp/_ve.svmb /tmp/_vp.svmb; exit 1; fi; \
+	rm -f /tmp/_ve.svmb /tmp/_vp.svmb; \
 	echo "verify-examples: all good"
 
 clean:
