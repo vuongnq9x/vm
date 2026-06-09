@@ -36,9 +36,11 @@ $(BUILD)/test_vm: tests/test_vm.c $(BUILD)/libsignvm.a
 examples: $(BUILD)/signvm
 	@for f in examples/*.svm; do $(BUILD)/signvm asm $$f -o $${f}b; done
 
-# convenience: the SHA-256 bytecode generator (virtualized primitive demo)
-tools: $(BUILD)/gen_sha256
+# convenience: the virtualized-primitive bytecode generators
+tools: $(BUILD)/gen_sha256 $(BUILD)/gen_sha512
 $(BUILD)/gen_sha256: tools/gen_sha256.c $(BUILD)/libsignvm.a
+	$(CC) $(CFLAGS) $(CPPFLAGS) $< -L$(BUILD) -lsignvm -o $@
+$(BUILD)/gen_sha512: tools/gen_sha512.c $(BUILD)/libsignvm.a
 	$(CC) $(CFLAGS) $(CPPFLAGS) $< -L$(BUILD) -lsignvm -o $@
 
 clean:

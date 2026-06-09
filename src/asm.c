@@ -30,6 +30,8 @@ static int gb_u16(gbuf *g, uint16_t v){ if (gb_ensure(g,2)) return -1; g->data[g
 static int gb_u32(gbuf *g, uint32_t v){ if (gb_ensure(g,4)) return -1;
     g->data[g->len++]=(uint8_t)(v>>24); g->data[g->len++]=(uint8_t)(v>>16);
     g->data[g->len++]=(uint8_t)(v>>8);  g->data[g->len++]=(uint8_t)v; return 0; }
+static int gb_u64(gbuf *g, uint64_t v){ if (gb_ensure(g,8)) return -1;
+    for (int i = 56; i >= 0; i -= 8) g->data[g->len++] = (uint8_t)(v >> i); return 0; }
 static int gb_bytes(gbuf *g, const uint8_t *p, size_t n){ if (gb_ensure(g,n)) return -1; memcpy(g->data+g->len,p,n); g->len+=n; return 0; }
 
 typedef struct { char name[MAX_NAME]; size_t off; } label_t;
@@ -213,9 +215,22 @@ static int parse_uimm(asm_ctx *c, char **rest, uint32_t max, uint32_t *out) {
     return 0;
 }
 
+/* parse an unsigned 64-bit immediate token (base 0) */
+static int parse_uimm64(asm_ctx *c, char **rest, uint64_t *out) {
+    char *t = tok(rest);
+    if (!t) return fail(c, "missing immediate operand");
+    strip_comma(t);
+    if (t[0] == '-') return fail(c, "negative immediate '%s'", t);
+    char *end; unsigned long long v = strtoull(t, &end, 0);
+    if (end == t || *end) return fail(c, "bad immediate '%s'", t);
+    *out = (uint64_t)v;
+    return 0;
+}
+
 /* Emit a signature-driven instruction (the word/register sub-layer and any
  * other op whose operands are only registers/immediates/labels). Operand kinds
- * come from the shared opcode table: r=register, b=u8 imm, w=u32 imm, a=label. */
+ * come from the shared opcode table: r=register, b=u8 imm, w=u32 imm, q=u64 imm,
+ * a=label. */
 static int emit_sig_op(asm_ctx *c, uint8_t op, const char *sig, char **rest) {
     if (gb_u8(&c->code, op)) return fail(c, "oom");
     for (const char *s = sig; *s; s++) {
@@ -228,6 +243,9 @@ static int emit_sig_op(asm_ctx *c, uint8_t op, const char *sig, char **rest) {
         } else if (*s == 'w') {
             uint32_t v; if (parse_uimm(c, rest, 0xffffffffu, &v)) return -1;
             if (gb_u32(&c->code, v)) return fail(c, "oom");
+        } else if (*s == 'q') {
+            uint64_t v; if (parse_uimm64(c, rest, &v)) return -1;
+            if (gb_u64(&c->code, v)) return fail(c, "oom");
         } else if (*s == 'a') {
             char *lbl = tok(rest);
             if (!lbl) return fail(c, "missing label operand");
@@ -304,7 +322,7 @@ static int process_instruction(asm_ctx *c, char *m, char *rest) {
         const char *sig = sv_op_sig((uint8_t)rop);
         int simple = 1;
         for (const char *s = sig; *s; s++)
-            if (*s != 'r' && *s != 'b' && *s != 'w' && *s != 'a') { simple = 0; break; }
+            if (*s != 'r' && *s != 'b' && *s != 'w' && *s != 'q' && *s != 'a') { simple = 0; break; }
         if (simple) return emit_sig_op(c, (uint8_t)rop, sig, &rest);
     }
 

@@ -4,6 +4,7 @@
 #include "signvm_internal.h"
 #include "crypto/crypto.h"
 #include "../tools/vsha256_emit.h"
+#include "../tools/vsha512_emit.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -95,6 +96,25 @@ static void vsha256_kat(const char *name, const uint8_t *bc, size_t bclen,
     }
     uint8_t want[32]; sha256(msg, mlen, want);
     if (memcmp(out[0].data, want, 32) != 0) { printf("FAIL %s: digest mismatch\n", name); fails++; }
+    else printf("ok   %s\n", name);
+    sv_bytes_free_all(out, nout);
+}
+
+/* run the virtualized SHA-512 program over msg and compare to native sha512 */
+static void vsha512_kat(const char *name, const uint8_t *bc, size_t bclen,
+                        const uint8_t *msg, size_t mlen) {
+    signvm_program *p = signvm_load(bc, bclen, g_err, sizeof g_err);
+    if (!p) { printf("FAIL %s: load %s\n", name, g_err); fails++; return; }
+    sv_bytes in = { (uint8_t *)msg, mlen };
+    sv_bytes out[4]; size_t nout = 0;
+    int rc = signvm_run(p, &in, 1, NULL, out, 4, &nout, g_err, sizeof g_err);
+    signvm_free(p);
+    if (rc != SV_OK || nout != 1 || out[0].len != 64) {
+        printf("FAIL %s: rc=%s nout=%zu\n", name, signvm_strerror(rc), nout);
+        sv_bytes_free_all(out, nout); fails++; return;
+    }
+    uint8_t want[64]; sha512(msg, mlen, want);
+    if (memcmp(out[0].data, want, 64) != 0) { printf("FAIL %s: digest mismatch\n", name); fails++; }
     else printf("ok   %s\n", name);
     sv_bytes_free_all(out, nout);
 }
@@ -225,6 +245,38 @@ int main(void) {
                 int ra = signvm_assemble(txt, tlen, &bc2, &bclen2, g_err, sizeof g_err);
                 int ok = (ra == 0 && bclen2 == bclen && memcmp(bc, bc2, bclen) == 0);
                 printf("%s   vsha256 asm<->disasm round-trip\n", ok ? "ok  " : "FAIL");
+                if (!ok) { fails++; if (ra != 0) printf("     assemble error: %s\n", g_err); }
+                if (ra == 0) free(bc2);
+                free(txt);
+            }
+            free(bc);
+        }
+    }
+
+    /* --- virtualized SHA-512: same primitive in the 64-bit register family --- */
+    {
+        uint8_t code[1 << 17];
+        size_t n = emit_sha512(code);
+        uint8_t *bc; size_t bclen;
+        if (wrap_container(code, n, &bc, &bclen) != 0) { printf("FAIL vsha512: oom\n"); fails++; }
+        else {
+            /* padding edge cases around the 112/128 boundary, plus multi-block */
+            char big[300]; for (size_t i = 0; i < sizeof big; i++) big[i] = (char)('a' + i % 26);
+            vsha512_kat("vsha512(\"\")",      bc, bclen, (const uint8_t *)"", 0);
+            vsha512_kat("vsha512(abc)",       bc, bclen, (const uint8_t *)"abc", 3);
+            vsha512_kat("vsha512(111 bytes)", bc, bclen, (const uint8_t *)big, 111);
+            vsha512_kat("vsha512(112 bytes)", bc, bclen, (const uint8_t *)big, 112);
+            vsha512_kat("vsha512(128 bytes)", bc, bclen, (const uint8_t *)big, 128);
+            vsha512_kat("vsha512(300 bytes)", bc, bclen, (const uint8_t *)big, 300);
+
+            char *txt; size_t tlen;
+            int rc = signvm_disasm_text(bc, bclen, &txt, &tlen, g_err, sizeof g_err);
+            if (rc != 0) { printf("FAIL vsha512 disasm: %s\n", g_err); fails++; }
+            else {
+                uint8_t *bc2; size_t bclen2;
+                int ra = signvm_assemble(txt, tlen, &bc2, &bclen2, g_err, sizeof g_err);
+                int ok = (ra == 0 && bclen2 == bclen && memcmp(bc, bc2, bclen) == 0);
+                printf("%s   vsha512 asm<->disasm round-trip\n", ok ? "ok  " : "FAIL");
                 if (!ok) { fails++; if (ra != 0) printf("     assemble error: %s\n", g_err); }
                 if (ra == 0) free(bc2);
                 free(txt);

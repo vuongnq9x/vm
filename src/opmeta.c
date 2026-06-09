@@ -37,6 +37,7 @@ size_t sv_sig_width(char c) {
         case 'r': case 'b': return 1;
         case 'h': case 'a': return 2;
         case 'w':           return 4;
+        case 'q':           return 8;
         default:            return 0;
     }
 }

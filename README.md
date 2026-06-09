@@ -134,6 +134,18 @@ Registers are written `r0..r255` (a bare number also works); immediates take
 labels), so `disasm | asm` reproduces the same bytes — the round-trip is part of
 the test suite.
 
+**64-bit words.** A parallel family — `rset64`, `radd64`, `rxor64`, `rand64`,
+`ror64`, `rnot64`, `rrotr64`, `rshr64`, `mldbe64`/`mstbe64`, and `pad128be` —
+operates on a second bank `R64[]` (256 × 64-bit), sharing `MEM[]` with the
+32-bit layer (memory offsets and the loop counter stay in `R[]`). This is what
+SHA-512 needs: [examples/sha512.svm](examples/sha512.svm) computes it with no
+native opcode.
+
+```sh
+./build/signvm runasm examples/sha512.svm --str abc --out hex
+# ddaf35a193617abacc417349ae20413112e6fa4e89a97ea20a9eeee64b55d39a...
+```
+
 ### Bytecode container format (all integers big-endian)
 
 ```
@@ -227,10 +239,11 @@ cmake --build build-android        # -> build-android/libsignvm.so
 * **Register/word ISA (implemented).** A bank of registers + byte memory sits
   alongside the stack so primitives can be virtualized as bytecode rather than
   recognizable native calls — the direction production VMs like Pitaya take. The
-  assembler, disassembler and hardening codec all cover it; SHA-256 ships as a
-  worked example ([examples/sha256.svm](examples/sha256.svm)). See *Virtualizing
-  a primitive* above. Next steps: a 64-bit register family (for SHA-512 and
-  custom 64-bit schemes), and porting MD5/SHA-1/HMAC the same way.
+  assembler, disassembler and hardening codec all cover it; SHA-256 and SHA-512
+  ship as worked examples ([examples/sha256.svm](examples/sha256.svm),
+  [examples/sha512.svm](examples/sha512.svm)), the latter using the 64-bit
+  register family. See *Virtualizing a primitive* above. Next steps: porting
+  MD5/SHA-1 (MD5 needs little-endian load/store) and composing HMAC the same way.
 * **Per-handler dispatch / threaded code.** Replacing the `switch` with a
   key-shuffled function-pointer table (and optionally encrypting each handler's
   body, decrypting just-in-time) raises the cost of static analysis further.

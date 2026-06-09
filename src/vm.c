@@ -28,6 +28,11 @@ static uint32_t rd32(const uint8_t *p) {
     return ((uint32_t)p[0] << 24) | ((uint32_t)p[1] << 16) |
            ((uint32_t)p[2] << 8) | (uint32_t)p[3];
 }
+static uint64_t rd64(const uint8_t *p) {
+    uint64_t v = 0;
+    for (int i = 0; i < 8; i++) v = (v << 8) | p[i];
+    return v;
+}
 
 const char *signvm_strerror(int s) {
     switch (s) {
@@ -198,6 +203,8 @@ int signvm_run(const signvm_program *p,
     /* word/register sub-layer state */
     uint32_t R[256];
     memset(R, 0, sizeof R);
+    uint64_t R64[256];
+    memset(R64, 0, sizeof R64);
     uint8_t *mem = NULL;
     size_t   mem_cap = 0;
 
@@ -510,6 +517,47 @@ int signvm_run(const signvm_program *p,
         case OP_RJLT: {
             NEED(4); uint8_t ar=code[pc], br=code[pc+1]; uint16_t addr=rd16(code+pc+2); pc+=4;
             if (R[ar] < R[br]) { if (addr >= clen) { status = SV_ERR_BOUNDS; goto done; } pc = addr; }
+            break;
+        }
+
+        /* ---- 64-bit register family ---- */
+        case OP_RSET64: { NEED(9); uint8_t d=code[pc]; uint64_t v=rd64(code+pc+1); pc+=9; R64[d]=v; break; }
+        case OP_RMOV64: { NEED(2); R64[code[pc]] = R64[code[pc+1]]; pc+=2; break; }
+        case OP_RADD64: { NEED(3); R64[code[pc]] = R64[code[pc+1]] + R64[code[pc+2]]; pc+=3; break; }
+        case OP_RXOR64: { NEED(3); R64[code[pc]] = R64[code[pc+1]] ^ R64[code[pc+2]]; pc+=3; break; }
+        case OP_RAND64: { NEED(3); R64[code[pc]] = R64[code[pc+1]] & R64[code[pc+2]]; pc+=3; break; }
+        case OP_ROR64:  { NEED(3); R64[code[pc]] = R64[code[pc+1]] | R64[code[pc+2]]; pc+=3; break; }
+        case OP_RNOT64: { NEED(2); R64[code[pc]] = ~R64[code[pc+1]]; pc+=2; break; }
+        case OP_RROTR64:{ NEED(3); uint8_t d=code[pc],s=code[pc+1],n=(uint8_t)(code[pc+2]&63); pc+=3;
+                          R64[d] = n ? ((R64[s] >> n) | (R64[s] << (64 - n))) : R64[s]; break; }
+        case OP_RSHR64: { NEED(3); uint8_t d=code[pc],s=code[pc+1],n=code[pc+2]; pc+=3;
+                          R64[d] = (n >= 64) ? 0u : (R64[s] >> n); break; }
+
+        case OP_MLDBE64: {
+            NEED(2); uint8_t d=code[pc], orr=code[pc+1]; pc+=2;
+            size_t off = R[orr];
+            if (!mem || off + 8 > mem_cap) { status = SV_ERR_BOUNDS; goto done; }
+            R64[d] = rd64(mem + off);
+            break;
+        }
+        case OP_MSTBE64: {
+            NEED(2); uint8_t orr=code[pc], s=code[pc+1]; pc+=2;
+            size_t off = R[orr];
+            if (!mem || off + 8 > mem_cap) { status = SV_ERR_BOUNDS; goto done; }
+            for (int i = 0; i < 8; i++) mem[off+i] = (uint8_t)(R64[s] >> (56 - 8*i));
+            break;
+        }
+        case OP_PAD128BE: {
+            NEED(1); uint8_t lr = code[pc++];
+            size_t L = R[lr];
+            uint64_t bits = (uint64_t)L * 8;                 /* high 64 bits are 0 for any real input */
+            size_t total = ((L + 16) / 128 + 1) * 128;       /* room for 0x80 + 128-bit len */
+            if (!mem || total > mem_cap) { status = SV_ERR_BOUNDS; goto done; }
+            mem[L] = 0x80;
+            for (size_t i = L + 1; i < total - 16; i++) mem[i] = 0;
+            for (int i = 0; i < 8; i++) mem[total - 16 + i] = 0;               /* length high 64 bits */
+            for (int i = 0; i < 8; i++) mem[total - 8 + i]  = (uint8_t)(bits >> (56 - 8*i));
+            R[lr] = (uint32_t)total;
             break;
         }
 

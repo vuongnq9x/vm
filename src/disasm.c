@@ -15,6 +15,11 @@ static uint16_t rd16(const uint8_t *p) { return (uint16_t)((p[0] << 8) | p[1]); 
 static uint32_t rd32(const uint8_t *p) {
     return ((uint32_t)p[0] << 24) | ((uint32_t)p[1] << 16) | ((uint32_t)p[2] << 8) | p[3];
 }
+static uint64_t rd64(const uint8_t *p) {
+    uint64_t v = 0;
+    for (int i = 0; i < 8; i++) v = (v << 8) | p[i];
+    return v;
+}
 
 /* tiny growable string builder; tracks OOM in `err` so callers check once */
 typedef struct { char *d; size_t len, cap; int err; } sb;
@@ -125,6 +130,7 @@ int signvm_disasm_text(const uint8_t *bc, size_t len,
             else if (*p == 'h') { sb_printf(&s, " %u", rd16(C + q)); q += 2; }
             else if (*p == 'a') { sb_printf(&s, " L_%u", rd16(C + q)); q += 2; }
             else if (*p == 'w') { sb_printf(&s, " 0x%08x", rd32(C + q)); q += 4; }
+            else if (*p == 'q') { sb_printf(&s, " 0x%016llx", (unsigned long long)rd64(C + q)); q += 8; }
             else if (*p == 'm') {
                 uint16_t n = rd16(C + q); q += 2;
                 if (n == 0) { sb_puts(&s, " str:"); }
