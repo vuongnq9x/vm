@@ -33,13 +33,28 @@ static void sb_add(sb *s, const char *p, size_t n) {
     s->d[s->len] = '\0';
 }
 static void sb_puts(sb *s, const char *p) { sb_add(s, p, strlen(p)); }
+
+/* Dynamically sized printf-append: measure with vsnprintf(NULL, 0, ...) then
+ * format straight into the buffer. No fixed cap, so long operands (a big
+ * .const or push_imm hex literal) are never truncated -- the round-trip
+ * promise depends on this. */
 static void sb_printf(sb *s, const char *fmt, ...) {
-    char tmp[160];
+    if (s->err) return;
     va_list ap; va_start(ap, fmt);
-    int k = vsnprintf(tmp, sizeof tmp, fmt, ap);
+    va_list ap2; va_copy(ap2, ap);
+    int k = vsnprintf(NULL, 0, fmt, ap);
     va_end(ap);
-    if (k < 0) { s->err = 1; return; }
-    sb_add(s, tmp, (size_t)k < sizeof tmp ? (size_t)k : sizeof tmp - 1);
+    if (k < 0) { va_end(ap2); s->err = 1; return; }
+    if (s->len + (size_t)k + 1 > s->cap) {
+        size_t nc = s->cap ? s->cap * 2 : 512;
+        while (nc < s->len + (size_t)k + 1) nc *= 2;
+        char *x = (char *)realloc(s->d, nc);
+        if (!x) { va_end(ap2); s->err = 1; return; }
+        s->d = x; s->cap = nc;
+    }
+    vsnprintf(s->d + s->len, (size_t)k + 1, fmt, ap2);
+    va_end(ap2);
+    s->len += (size_t)k;
 }
 
 int signvm_disasm_text(const uint8_t *bc, size_t len,

@@ -196,7 +196,7 @@ static int parse_reg(asm_ctx *c, char **rest, uint8_t *out) {
     strip_comma(t);
     const char *p = (t[0] == 'r' || t[0] == 'R') ? t + 1 : t;
     char *end; long v = strtol(p, &end, 0);
-    if (*end || v < 0 || v > 255) return fail(c, "bad register '%s' (expect r0..r255)", t);
+    if (end == p || *end || v < 0 || v > 255) return fail(c, "bad register '%s' (expect r0..r255)", t);
     *out = (uint8_t)v;
     return 0;
 }
@@ -206,8 +206,9 @@ static int parse_uimm(asm_ctx *c, char **rest, uint32_t max, uint32_t *out) {
     char *t = tok(rest);
     if (!t) return fail(c, "missing immediate operand");
     strip_comma(t);
+    if (t[0] == '-') return fail(c, "negative immediate '%s'", t);
     char *end; unsigned long v = strtoul(t, &end, 0);
-    if (*end || v > max) return fail(c, "bad immediate '%s'", t);
+    if (end == t || *end || v > max) return fail(c, "bad immediate '%s'", t);
     *out = (uint32_t)v;
     return 0;
 }

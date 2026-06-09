@@ -99,6 +99,34 @@ static void vsha256_kat(const char *name, const uint8_t *bc, size_t bclen,
     sv_bytes_free_all(out, nout);
 }
 
+/* assemble src -> disassemble -> reassemble, asserting identical bytecode.
+ * This is the README's "round-trip is part of the test suite" promise. */
+static void roundtrip(const char *name, const char *src) {
+    uint8_t *bc1 = NULL, *bc2 = NULL; size_t bl1 = 0, bl2 = 0;
+    if (signvm_assemble(src, strlen(src), &bc1, &bl1, g_err, sizeof g_err) != 0) {
+        printf("FAIL %s: assemble #1 %s\n", name, g_err); fails++; return;
+    }
+    char *txt = NULL; size_t tl = 0;
+    if (signvm_disasm_text(bc1, bl1, &txt, &tl, g_err, sizeof g_err) != 0) {
+        printf("FAIL %s: disasm %s\n", name, g_err); free(bc1); fails++; return;
+    }
+    if (signvm_assemble(txt, tl, &bc2, &bl2, g_err, sizeof g_err) != 0) {
+        printf("FAIL %s: assemble #2 %s\n", name, g_err); free(bc1); free(txt); fails++; return;
+    }
+    int ok = (bl1 == bl2 && memcmp(bc1, bc2, bl1) == 0);
+    printf("%s   %s\n", ok ? "ok  " : "FAIL", name);
+    if (!ok) fails++;
+    free(bc1); free(bc2); free(txt);
+}
+
+/* assert that assembling src fails (parser strictness) */
+static void expect_asm_fail(const char *name, const char *src) {
+    uint8_t *bc = NULL; size_t bl = 0;
+    int rc = signvm_assemble(src, strlen(src), &bc, &bl, g_err, sizeof g_err);
+    if (rc != 0) printf("ok   %s\n", name);
+    else { printf("FAIL %s: assembled but should be rejected\n", name); free(bc); fails++; }
+}
+
 int main(void) {
     /* --- hashes & encodings via VM --- */
     expect_hex("md5 via const", ".const M str:abc\npush_const M\nmd5\noutput\n",
@@ -205,6 +233,31 @@ int main(void) {
         }
     }
 
+    /* --- tooling contract: disasm<->asm round-trips, incl. long operands that
+     *     a fixed-size formatter would silently truncate (>160 chars/line) --- */
+    {
+        char hexpayload[241];
+        for (int i = 0; i < 240; i++) hexpayload[i] = "0123456789abcdef"[i % 16];
+        hexpayload[240] = '\0';                 /* 120-byte literal -> 240 hex chars */
+        char src[400];
+        snprintf(src, sizeof src, "push_imm hex:%s\noutput\n", hexpayload);
+        roundtrip("round-trip: long push_imm (120B)", src);
+        snprintf(src, sizeof src, ".const BIG hex:%s\npush_const BIG\noutput\n", hexpayload);
+        roundtrip("round-trip: long .const (120B)", src);
+    }
+    roundtrip("round-trip: jump labels",
+        "push_imm str:A\njmp skip\npush_imm str:B\nconcat\nskip:\noutput\n");
+    roundtrip("round-trip: register ISA",
+        "push_input 0\nmload r31\nrset r1 0\nmldbe r2 r1\nraddi r2 r2 1\n"
+        "mstbe r1 r2\nrset r5 4\nmpush r1 r5\noutput\n");
+
+    /* parser strictness: malformed register/immediate operands are rejected */
+    expect_asm_fail("reject rset r ,",      "rset r ,\n");
+    expect_asm_fail("reject rset r1 ,",     "rset r1 ,\n");
+    expect_asm_fail("reject rset rfoo 1",   "rset rfoo 1\n");
+    expect_asm_fail("reject rset r1 -1",    "rset r1 -1\n");
+    expect_asm_fail("reject rrotr r1 r2 ,", "rrotr r1 r2 ,\n");
+
     /* --- compare + branches --- */
     expect_hex("eq true",  "push_imm str:x\npush_imm str:x\neq\noutput\n", NULL, 0, "01");
     expect_hex("eq false", "push_imm str:x\npush_imm str:y\neq\noutput\n", NULL, 0, "00");
@@ -239,7 +292,7 @@ int main(void) {
             "push_input 2\nhmac_sha256\nbase64url\noutput\n";
         const uint8_t key[16] = {1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16};
         const uint8_t badkey[16] = {1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,17};
-        uint8_t *plain, *prot; size_t plainlen, protlen;
+        uint8_t *plain = NULL, *prot = NULL; size_t plainlen = 0, protlen = 0;
         int ok = 1;
 
         if (signvm_assemble(src, strlen(src), &plain, &plainlen, g_err, sizeof g_err) != 0) ok = 0;

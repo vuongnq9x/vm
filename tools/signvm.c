@@ -148,7 +148,9 @@ static int run_bytecode(const uint8_t *bc, size_t bclen,
  * deprotects a hardened file with its key first. */
 static int disasm(const uint8_t *b, size_t len) {
     if (len < 8 || memcmp(b, SIGNVM_MAGIC, 4) != 0) { fprintf(stderr, "not a SignVM file\n"); return 1; }
-    printf("magic   SVM%c  version %u  flags 0x%02x\n\n", b[3], b[4], b[5]);
+    /* metadata goes to stderr so stdout is pure, re-assemblable assembly:
+     *   signvm disasm prog.svmb > out.svm && signvm asm out.svm -o round.svmb */
+    fprintf(stderr, "magic   SVM%c  version %u  flags 0x%02x\n", b[3], b[4], b[5]);
     char *txt; size_t tlen; char err[256] = {0};
     if (signvm_disasm_text(b, len, &txt, &tlen, err, sizeof err) != 0) {
         fprintf(stderr, "disasm error: %s\n", err);
