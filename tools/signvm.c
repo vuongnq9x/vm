@@ -1,6 +1,7 @@
 /* signvm.c - command-line driver: assemble, run, and disassemble bytecode. */
 #include "signvm.h"
 #include "signvm_asm.h"
+#include "signvm_internal.h"
 #include "crypto/crypto.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -140,59 +141,21 @@ static int run_bytecode(const uint8_t *bc, size_t bclen,
     return 0;
 }
 
-/* ---- disassembler (re-parses the documented container format) ---- */
-
-static uint16_t rd16(const uint8_t *p){ return (uint16_t)((p[0]<<8)|p[1]); }
-static uint32_t rd32(const uint8_t *p){ return ((uint32_t)p[0]<<24)|((uint32_t)p[1]<<16)|((uint32_t)p[2]<<8)|p[3]; }
-
-static void hexdump(const uint8_t *d, size_t n) {
-    for (size_t i = 0; i < n; i++) printf("%02x", d[i]);
-}
-
+/* ---- disassembler ----
+ * Decoding is delegated to the shared library dumper (src/disasm.c), which is
+ * table-driven and emits re-assemblable assembly (including the word/register
+ * sub-layer). The input must already be a plain container; the caller
+ * deprotects a hardened file with its key first. */
 static int disasm(const uint8_t *b, size_t len) {
-    if (len < 8 || memcmp(b, SIGNVM_MAGIC, 4) != 0) { fprintf(stderr,"not a SignVM file\n"); return 1; }
-    printf("magic   SVM%c  version %u  flags 0x%02x\n", b[3], b[4], b[5]);
-    size_t pos = 6;
-    uint16_t nc = rd16(b + pos); pos += 2;
-    printf("consts  %u\n", nc);
-    for (uint16_t i = 0; i < nc && pos + 4 <= len; i++) {
-        uint32_t cl = rd32(b + pos); pos += 4;
-        printf("  [%u] len=%u  ", i, cl);
-        if (pos + cl <= len) { hexdump(b + pos, cl > 32 ? 32 : cl); if (cl > 32) printf("..."); }
-        printf("\n");
-        pos += cl;
+    if (len < 8 || memcmp(b, SIGNVM_MAGIC, 4) != 0) { fprintf(stderr, "not a SignVM file\n"); return 1; }
+    printf("magic   SVM%c  version %u  flags 0x%02x\n\n", b[3], b[4], b[5]);
+    char *txt; size_t tlen; char err[256] = {0};
+    if (signvm_disasm_text(b, len, &txt, &tlen, err, sizeof err) != 0) {
+        fprintf(stderr, "disasm error: %s\n", err);
+        return 1;
     }
-    if (pos + 4 > len) { fprintf(stderr,"truncated\n"); return 1; }
-    uint32_t code_len = rd32(b + pos); pos += 4;
-    const uint8_t *c = b + pos;
-    printf("code    %u bytes\n", code_len);
-
-    struct { uint8_t op; const char *n; int operand; } T[] = {
-        {OP_HALT,"halt",0},{OP_PUSH_CONST,"push_const",2},{OP_PUSH_INPUT,"push_input",1},
-        {OP_PUSH_IMM,"push_imm",-1},{OP_DUP,"dup",0},{OP_SWAP,"swap",0},{OP_DROP,"drop",0},
-        {OP_CONCAT,"concat",0},{OP_MD5,"md5",0},{OP_SHA1,"sha1",0},{OP_SHA256,"sha256",0},{OP_SHA512,"sha512",0},
-        {OP_HMAC_SHA256,"hmac_sha256",0},{OP_HMAC_MD5,"hmac_md5",0},{OP_HMAC_SHA1,"hmac_sha1",0},
-        {OP_ED25519_SIGN,"ed25519_sign",0},{OP_ED25519_PUB,"ed25519_pub",0},
-        {OP_BASE64,"base64",0},{OP_BASE64URL,"base64url",0},{OP_BASE64DEC,"base64dec",0},
-        {OP_HEX,"hex",0},{OP_HEXDEC,"hexdec",0},{OP_URLENC,"urlenc",0},{OP_URLDEC,"urldec",0},
-        {OP_CRC32,"crc32",0},{OP_AES_CBC_ENC,"aes_cbc_enc",0},{OP_AES_CBC_DEC,"aes_cbc_dec",0},
-        {OP_SUBSTR,"substr",8},{OP_LEN,"len",0},
-        {OP_EQ,"eq",0},{OP_JMP,"jmp",2},{OP_JZ,"jz",2},{OP_OUTPUT,"output",0},
-    };
-    for (uint32_t i = 0; i < code_len; ) {
-        uint8_t op = c[i];
-        const char *name = NULL; int operand = 0;
-        for (size_t k = 0; k < sizeof T/sizeof T[0]; k++) if (T[k].op == op) { name = T[k].n; operand = T[k].operand; break; }
-        printf("  %4u: %-13s", i, name ? name : "???");
-        i++;
-        if (!name) { printf(" 0x%02x\n", op); continue; }
-        if (operand == 1 && i < code_len)      { printf(" %u", c[i]); i += 1; }
-        else if (operand == 2 && i+1 < code_len){ printf(" %u", rd16(c+i)); i += 2; }
-        else if (operand == 8 && i+7 < code_len){ printf(" off=%u len=%u", rd32(c+i), rd32(c+i+4)); i += 8; }
-        else if (operand == -1 && i+1 < code_len){ uint16_t n = rd16(c+i); i += 2; printf(" len=%u ", n);
-            if (i + n <= code_len) { hexdump(c+i, n > 24 ? 24 : n); if (n>24) printf("..."); i += n; } }
-        printf("\n");
-    }
+    fputs(txt, stdout);
+    free(txt);
     return 0;
 }
 

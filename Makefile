@@ -5,7 +5,7 @@ CPPFLAGS += -Iinclude -Isrc
 BUILD   := build
 
 CRYPTO  := $(wildcard src/crypto/*.c)
-CORE    := src/vm.c src/asm.c src/protect.c
+CORE    := src/vm.c src/asm.c src/protect.c src/opmeta.c src/disasm.c
 LIB_SRC := $(CRYPTO) $(CORE)
 LIB_OBJ := $(patsubst %.c,$(BUILD)/%.o,$(LIB_SRC))
 
@@ -35,6 +35,11 @@ $(BUILD)/test_vm: tests/test_vm.c $(BUILD)/libsignvm.a
 # assemble the example programs next to their sources
 examples: $(BUILD)/signvm
 	@for f in examples/*.svm; do $(BUILD)/signvm asm $$f -o $${f}b; done
+
+# convenience: the SHA-256 bytecode generator (virtualized primitive demo)
+tools: $(BUILD)/gen_sha256
+$(BUILD)/gen_sha256: tools/gen_sha256.c $(BUILD)/libsignvm.a
+	$(CC) $(CFLAGS) $(CPPFLAGS) $< -L$(BUILD) -lsignvm -o $@
 
 clean:
 	rm -rf $(BUILD) examples/*.svmb

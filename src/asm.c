@@ -1,6 +1,7 @@
 /* asm.c - SignVM text assembler. */
 #include "signvm_asm.h"
 #include "signvm.h"
+#include "signvm_internal.h"
 #include "crypto/crypto.h"
 #include <stdarg.h>
 #include <stdio.h>
@@ -182,6 +183,63 @@ static int emit_push_literal(asm_ctx *c, char *rest) {
     return 0;
 }
 
+/* strip a single trailing ',' so "r8," and "r8" both parse */
+static void strip_comma(char *t) {
+    size_t n = strlen(t);
+    if (n && t[n - 1] == ',') t[n - 1] = '\0';
+}
+
+/* parse a register token: "r12", "R12" or bare "12" -> 0..255 */
+static int parse_reg(asm_ctx *c, char **rest, uint8_t *out) {
+    char *t = tok(rest);
+    if (!t) return fail(c, "missing register operand");
+    strip_comma(t);
+    const char *p = (t[0] == 'r' || t[0] == 'R') ? t + 1 : t;
+    char *end; long v = strtol(p, &end, 0);
+    if (*end || v < 0 || v > 255) return fail(c, "bad register '%s' (expect r0..r255)", t);
+    *out = (uint8_t)v;
+    return 0;
+}
+
+/* parse an unsigned immediate token (base 0: decimal or 0x...) up to 32 bits */
+static int parse_uimm(asm_ctx *c, char **rest, uint32_t max, uint32_t *out) {
+    char *t = tok(rest);
+    if (!t) return fail(c, "missing immediate operand");
+    strip_comma(t);
+    char *end; unsigned long v = strtoul(t, &end, 0);
+    if (*end || v > max) return fail(c, "bad immediate '%s'", t);
+    *out = (uint32_t)v;
+    return 0;
+}
+
+/* Emit a signature-driven instruction (the word/register sub-layer and any
+ * other op whose operands are only registers/immediates/labels). Operand kinds
+ * come from the shared opcode table: r=register, b=u8 imm, w=u32 imm, a=label. */
+static int emit_sig_op(asm_ctx *c, uint8_t op, const char *sig, char **rest) {
+    if (gb_u8(&c->code, op)) return fail(c, "oom");
+    for (const char *s = sig; *s; s++) {
+        if (*s == 'r') {
+            uint8_t r; if (parse_reg(c, rest, &r)) return -1;
+            if (gb_u8(&c->code, r)) return fail(c, "oom");
+        } else if (*s == 'b') {
+            uint32_t v; if (parse_uimm(c, rest, 0xff, &v)) return -1;
+            if (gb_u8(&c->code, (uint8_t)v)) return fail(c, "oom");
+        } else if (*s == 'w') {
+            uint32_t v; if (parse_uimm(c, rest, 0xffffffffu, &v)) return -1;
+            if (gb_u32(&c->code, v)) return fail(c, "oom");
+        } else if (*s == 'a') {
+            char *lbl = tok(rest);
+            if (!lbl) return fail(c, "missing label operand");
+            strip_comma(lbl);
+            if (add_fixup(c, lbl)) return -1;
+            if (gb_u16(&c->code, 0)) return fail(c, "oom");
+        } else {
+            return fail(c, "internal: operand kind '%c' not assemblable here", *s);
+        }
+    }
+    return 0;
+}
+
 /* map a zero-operand mnemonic to its opcode, or -1 */
 static int simple_op(const char *m) {
     struct { const char *n; int op; } t[] = {
@@ -237,6 +295,17 @@ static int process_instruction(asm_ctx *c, char *m, char *rest) {
     }
     if (strcmp(m, "jmp") == 0) return emit_jump(c, OP_JMP, &rest);
     if (strcmp(m, "jz")  == 0) return emit_jump(c, OP_JZ,  &rest);
+
+    /* word/register sub-layer ops: assembled generically from their operand
+     * signature (registers / immediates / labels). */
+    int rop = sv_op_by_name(m);
+    if (rop >= 0) {
+        const char *sig = sv_op_sig((uint8_t)rop);
+        int simple = 1;
+        for (const char *s = sig; *s; s++)
+            if (*s != 'r' && *s != 'b' && *s != 'w' && *s != 'a') { simple = 0; break; }
+        if (simple) return emit_sig_op(c, (uint8_t)rop, sig, &rest);
+    }
 
     return fail(c, "unknown instruction '%s'", m);
 }

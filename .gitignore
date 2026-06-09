@@ -1,0 +1,8 @@
+# build output
+build/
+
+# assembled bytecode (generated from examples/*.svm)
+examples/*.svmb
+
+# macOS
+.DS_Store

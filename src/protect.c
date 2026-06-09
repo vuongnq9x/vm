@@ -14,6 +14,7 @@
  * constant *data* bytes change, so a hardened file still parses positionally.
  */
 #include "signvm.h"
+#include "signvm_internal.h"
 #include "crypto/crypto.h"
 #include <stdarg.h>
 #include <stdio.h>
@@ -83,54 +84,20 @@ static int ct_eq(const uint8_t *a, const uint8_t *b, size_t n) {
     return d == 0;
 }
 
-/* ---- operand widths (keyed by *logical* opcode) ---- */
-
-/* On success sets *operand_len (bytes after the opcode) and returns 0;
- * returns -1 for an unknown opcode or truncated operand. */
-static int operand_len(uint8_t op, const uint8_t *operands, size_t avail, size_t *operand_len_out) {
-    size_t n;
-    switch (op) {
-        case OP_PUSH_CONST: case OP_JMP: case OP_JZ: n = 2; break;
-        case OP_PUSH_INPUT: n = 1; break;
-        case OP_SUBSTR:     n = 8; break;
-        case OP_PUSH_IMM:
-            if (avail < 2) return -1;
-            n = 2 + (size_t)rd16(operands);
-            break;
-        /* word/register sub-layer operand widths */
-        case OP_RSET:   n = 5; break;
-        case OP_RADDI:  n = 6; break;
-        case OP_RADD: case OP_RXOR: case OP_RAND: case OP_ROR:
-        case OP_RROTR: case OP_RSHR: n = 3; break;
-        case OP_RMOV: case OP_RNOT: case OP_MLDBE: case OP_MSTBE: case OP_MPUSH: n = 2; break;
-        case OP_MLOAD: case OP_PAD64BE: n = 1; break;
-        case OP_RJLT:   n = 4; break;
-        case OP_HALT: case OP_DUP: case OP_SWAP: case OP_DROP: case OP_CONCAT:
-        case OP_MD5: case OP_SHA1: case OP_SHA256: case OP_SHA512:
-        case OP_HMAC_SHA256: case OP_HMAC_MD5: case OP_HMAC_SHA1:
-        case OP_ED25519_SIGN: case OP_ED25519_PUB:
-        case OP_BASE64: case OP_BASE64URL: case OP_BASE64DEC:
-        case OP_HEX: case OP_HEXDEC: case OP_URLENC: case OP_URLDEC:
-        case OP_CRC32: case OP_AES_CBC_ENC: case OP_AES_CBC_DEC:
-        case OP_LEN: case OP_EQ: case OP_OUTPUT:
-            n = 0; break;
-        default: return -1;
-    }
-    if (n > avail) return -1;
-    *operand_len_out = n;
-    return 0;
-}
+/* ---- opcode permutation ---- */
 
 /* Walk the code, replacing each opcode byte using map[]. When `inverse` is
  * non-zero the code is permuted (apply inv to recover the logical opcode used
- * for width lookup); otherwise the code is logical (use the byte directly). */
+ * for width lookup); otherwise the code is logical (use the byte directly).
+ * Instruction widths come from the shared opcode table (opmeta.c) so the
+ * register/word sub-layer is permuted correctly alongside the stack ops. */
 static int remap_code(uint8_t *code, size_t len, const uint8_t map[256], int inverse) {
     size_t p = 0;
     while (p < len) {
         uint8_t b = code[p];
         uint8_t logical = inverse ? map[b] : b;
         size_t olen;
-        if (operand_len(logical, code + p + 1, len - p - 1, &olen) != 0) return -1;
+        if (sv_operand_len(logical, code + p + 1, len - p - 1, &olen) != 0) return -1;
         code[p] = inverse ? logical : map[b];
         p += 1 + olen;
     }

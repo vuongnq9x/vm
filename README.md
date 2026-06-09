@@ -97,6 +97,43 @@ label:                               # jump target
     output
 ```
 
+### Virtualizing a primitive: the register/word ISA
+
+Beside the value stack sits a bank of **256 32-bit registers** `R[]` and a byte
+memory `MEM[]`. These let a crypto primitive be expressed *as bytecode* — its
+arithmetic, not a recognizable native call — so once hardened, a FindCrypt-style
+scan of the `.so` finds no constants or round function. The stack still moves the
+byte buffers (inputs, `mload`, `mpush`, `output`); the registers do the math.
+
+| Mnemonic | Operands | Effect |
+|---|---|---|
+| `rset d imm32` | reg, u32 | `R[d] = imm32` |
+| `rmov d s` | reg, reg | `R[d] = R[s]` |
+| `radd / rxor / rand / ror d a b` | reg×3 | `R[d] = R[a] ∘ R[b]` (`ror` = bitwise OR) |
+| `rnot d s` | reg, reg | `R[d] = ~R[s]` |
+| `rrotr d s imm8` | reg, reg, u8 | `R[d] = rotr32(R[s], imm)` |
+| `rshr d s imm8` | reg, reg, u8 | `R[d] = R[s] >> imm` |
+| `raddi d s imm32` | reg, reg, u32 | `R[d] = R[s] + imm32` |
+| `mload lenReg` | reg | pop buffer → `MEM`; `R[lenReg] = len` |
+| `mldbe d offReg` | reg, reg | `R[d] = be32(MEM[R[offReg]])` |
+| `mstbe offReg s` | reg, reg | store `be32(R[s])` → `MEM[R[offReg]]` |
+| `mpush offReg lenReg` | reg, reg | push `MEM[R[off] .. +R[len]]` |
+| `pad64be lenReg` | reg | Merkle–Damgård pad `MEM` to 64-byte multiple |
+| `rjlt a b label` | reg, reg, label | if `R[a] < R[b]` jump to `label` |
+
+Registers are written `r0..r255` (a bare number also works); immediates take
+`0x…` or decimal. A full worked program is
+[examples/sha256.svm](examples/sha256.svm) — SHA-256 with no native opcode:
+
+```sh
+./build/signvm runasm examples/sha256.svm --str abc --out hex
+# ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad
+```
+
+`signvm disasm` emits this ISA as re-assemblable assembly (jump targets become
+labels), so `disasm | asm` reproduces the same bytes — the round-trip is part of
+the test suite.
+
 ### Bytecode container format (all integers big-endian)
 
 ```
@@ -187,11 +224,13 @@ cmake --build build-android        # -> build-android/libsignvm.so
 
 ## Going further
 
-* **Register-based core.** A register VM (operands addressed explicitly rather
-  than via a stack) is harder to decompile and removes push/pop churn — the
-  direction production VMs like Pitaya take. It is a larger rewrite of
-  [src/vm.c](src/vm.c); the bytecode container, crypto, and hardening codec stay
-  as-is. Worth it if reverse-engineering resistance is a hard requirement.
+* **Register/word ISA (implemented).** A bank of registers + byte memory sits
+  alongside the stack so primitives can be virtualized as bytecode rather than
+  recognizable native calls — the direction production VMs like Pitaya take. The
+  assembler, disassembler and hardening codec all cover it; SHA-256 ships as a
+  worked example ([examples/sha256.svm](examples/sha256.svm)). See *Virtualizing
+  a primitive* above. Next steps: a 64-bit register family (for SHA-512 and
+  custom 64-bit schemes), and porting MD5/SHA-1/HMAC the same way.
 * **Per-handler dispatch / threaded code.** Replacing the `switch` with a
   key-shuffled function-pointer table (and optionally encrypting each handler's
   body, decrypting just-in-time) raises the cost of static analysis further.

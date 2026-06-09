@@ -1,6 +1,9 @@
 /* test_vm.c - end-to-end tests: assemble -> load -> run, plus error paths. */
 #include "signvm.h"
 #include "signvm_asm.h"
+#include "signvm_internal.h"
+#include "crypto/crypto.h"
+#include "../tools/vsha256_emit.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -64,6 +67,37 @@ static void expect_err(const char *name, const char *src, int want_status) {
 }
 
 static sv_bytes B(const char *s) { sv_bytes b; b.data=(uint8_t*)s; b.len=strlen(s); return b; }
+
+/* wrap raw code bytes into a plain (unhardened) container: caller frees *bc */
+static int wrap_container(const uint8_t *code, size_t n, uint8_t **bc, size_t *bclen) {
+    uint8_t *b = (uint8_t *)malloc(12 + n);
+    if (!b) return -1;
+    memcpy(b, SIGNVM_MAGIC, 4);
+    b[4] = SIGNVM_VERSION; b[5] = 0; b[6] = 0; b[7] = 0;             /* flags, 0 consts */
+    b[8]=(uint8_t)(n>>24); b[9]=(uint8_t)(n>>16); b[10]=(uint8_t)(n>>8); b[11]=(uint8_t)n;
+    memcpy(b + 12, code, n);
+    *bc = b; *bclen = 12 + n;
+    return 0;
+}
+
+/* run the virtualized SHA-256 program over msg and compare to native sha256 */
+static void vsha256_kat(const char *name, const uint8_t *bc, size_t bclen,
+                        const uint8_t *msg, size_t mlen) {
+    signvm_program *p = signvm_load(bc, bclen, g_err, sizeof g_err);
+    if (!p) { printf("FAIL %s: load %s\n", name, g_err); fails++; return; }
+    sv_bytes in = { (uint8_t *)msg, mlen };
+    sv_bytes out[4]; size_t nout = 0;
+    int rc = signvm_run(p, &in, 1, NULL, out, 4, &nout, g_err, sizeof g_err);
+    signvm_free(p);
+    if (rc != SV_OK || nout != 1 || out[0].len != 32) {
+        printf("FAIL %s: rc=%s nout=%zu\n", name, signvm_strerror(rc), nout);
+        sv_bytes_free_all(out, nout); fails++; return;
+    }
+    uint8_t want[32]; sha256(msg, mlen, want);
+    if (memcmp(out[0].data, want, 32) != 0) { printf("FAIL %s: digest mismatch\n", name); fails++; }
+    else printf("ok   %s\n", name);
+    sv_bytes_free_all(out, nout);
+}
 
 int main(void) {
     /* --- hashes & encodings via VM --- */
@@ -135,6 +169,41 @@ int main(void) {
                "push_imm hex:000102030405060708090a0b0c0d0e0f\n"
                "push_imm hex:101112131415161718191a1b1c1d1e1f\n"
                "aes_cbc_dec\noutput\n", NULL, 0, "secret-payload");
+
+    /* --- virtualized SHA-256: same primitive expressed in the register ISA --- */
+    {
+        uint8_t code[1 << 17];
+        size_t n = emit_sha256(code);
+        uint8_t *bc; size_t bclen;
+        if (wrap_container(code, n, &bc, &bclen) != 0) { printf("FAIL vsha256: oom\n"); fails++; }
+        else {
+            /* known-answer over inputs that exercise the MD-padding edge cases:
+             * empty, short, exactly one block boundary (55/56/64), and multi-block */
+            char big[200]; for (size_t i = 0; i < sizeof big; i++) big[i] = (char)('a' + i % 26);
+            vsha256_kat("vsha256(\"\")",     bc, bclen, (const uint8_t *)"", 0);
+            vsha256_kat("vsha256(abc)",      bc, bclen, (const uint8_t *)"abc", 3);
+            vsha256_kat("vsha256(55 bytes)", bc, bclen, (const uint8_t *)big, 55);
+            vsha256_kat("vsha256(56 bytes)", bc, bclen, (const uint8_t *)big, 56);
+            vsha256_kat("vsha256(64 bytes)", bc, bclen, (const uint8_t *)big, 64);
+            vsha256_kat("vsha256(200 bytes)",bc, bclen, (const uint8_t *)big, 200);
+
+            /* disassemble -> reassemble must reproduce the exact same bytecode,
+             * proving asm + disasm agree over the whole register ISA */
+            char *txt; size_t tlen;
+            int rc = signvm_disasm_text(bc, bclen, &txt, &tlen, g_err, sizeof g_err);
+            if (rc != 0) { printf("FAIL vsha256 disasm: %s\n", g_err); fails++; }
+            else {
+                uint8_t *bc2; size_t bclen2;
+                int ra = signvm_assemble(txt, tlen, &bc2, &bclen2, g_err, sizeof g_err);
+                int ok = (ra == 0 && bclen2 == bclen && memcmp(bc, bc2, bclen) == 0);
+                printf("%s   vsha256 asm<->disasm round-trip\n", ok ? "ok  " : "FAIL");
+                if (!ok) { fails++; if (ra != 0) printf("     assemble error: %s\n", g_err); }
+                if (ra == 0) free(bc2);
+                free(txt);
+            }
+            free(bc);
+        }
+    }
 
     /* --- compare + branches --- */
     expect_hex("eq true",  "push_imm str:x\npush_imm str:x\neq\noutput\n", NULL, 0, "01");
